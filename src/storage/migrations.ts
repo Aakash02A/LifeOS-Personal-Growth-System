@@ -90,6 +90,31 @@ export const migrations: StorageMigration[] = [
       }
     },
   },
+  {
+    version: 5,
+    description: 'Add default currency and finance categories to user settings',
+    migrate: (client) => {
+      if (client.hasKey(STORAGE_KEYS.SETTINGS)) {
+        const defaults = createDefaultSettings();
+        const result = client.readResult(
+          STORAGE_KEYS.SETTINGS,
+          settingsSchema,
+          defaults,
+        );
+        if (!result.corrupted) {
+          client.set(STORAGE_KEYS.SETTINGS, settingsSchema, {
+            ...result.data,
+            defaultCurrency: result.data.defaultCurrency ?? defaults.defaultCurrency,
+            financeCategories:
+              result.data.financeCategories?.length > 0
+                ? result.data.financeCategories
+                : defaults.financeCategories,
+            updatedAt: getIsoTimestamp(),
+          });
+        }
+      }
+    },
+  },
 ];
 
 export interface MigrationRunResult {

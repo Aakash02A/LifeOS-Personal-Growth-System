@@ -17,6 +17,10 @@ import {
   computeMentalHealthScore,
   type MindScoreInputs,
 } from '../../modules/mind/services/mindScore';
+import {
+  computeFinancialScore,
+  type MoneyScoreInputs,
+} from '../../modules/money/services/moneyScore';
 import type { LocalDateString } from '../../types/common';
 
 export type PillarId = 'health' | 'mind' | 'learn' | 'money' | 'discipline';
@@ -39,6 +43,7 @@ export interface ScoreInputs {
   healthInputs?: HealthScoreInputs;
   mindInputs?: MindScoreInputs;
   learnInputs?: LearnScoreInputs;
+  moneyInputs?: MoneyScoreInputs;
   healthScore?: number | null;
   mindScore?: number | null;
   learnScore?: number | null;
@@ -202,11 +207,27 @@ export function computePillarScores(inputs: ScoreInputs): PillarScore[] {
       }
     : makeOptionalPillar('learn', 'Knowledge & Learning', 'Learn', '/learn', inputs.learnScore);
 
+  const moneyBreakdown = inputs.moneyInputs
+    ? computeFinancialScore(inputs.date, inputs.moneyInputs)
+    : null;
+
+  const moneyPillar: PillarScore = moneyBreakdown
+    ? {
+        id: 'money',
+        label: 'Financial Management',
+        shortLabel: 'Finance',
+        route: '/money',
+        score: moneyBreakdown.score,
+        isConfigured: true,
+        hint: `${moneyBreakdown.metCount}/2 checks`,
+      }
+    : makeOptionalPillar('money', 'Financial Management', 'Finance', '/money', inputs.moneyScore);
+
   return [
     healthPillar,
     mindPillar,
     learnPillar,
-    makeOptionalPillar('money', 'Financial Management', 'Finance', '/money', inputs.moneyScore),
+    moneyPillar,
     {
       id: 'discipline',
       label: 'Discipline & Consistency',
@@ -234,6 +255,7 @@ export function computeWeeklyPerformance(
   healthInputs?: HealthScoreInputs,
   mindInputs?: MindScoreInputs,
   learnInputs?: LearnScoreInputs,
+  moneyInputs?: MoneyScoreInputs,
 ): DailyPerformancePoint[] {
   const refObj = parseISO(referenceDate);
   const points: DailyPerformancePoint[] = [];
@@ -249,6 +271,7 @@ export function computeWeeklyPerformance(
       healthInputs,
       mindInputs,
       learnInputs,
+      moneyInputs,
     });
     const overallScore = computeOverallScore(pillars);
     const disciplinePillar = pillars.find((p) => p.id === 'discipline');

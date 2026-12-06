@@ -8,6 +8,7 @@ import { useHealth } from '../../modules/health/hooks/useHealth';
 import { useLearn } from '../../modules/learn/hooks/useLearn';
 import { useMind } from '../../modules/mind/hooks/useMind';
 import type { MoodScore } from '../../modules/mind/types';
+import { useMoney } from '../../modules/money/hooks/useMoney';
 import { getLocalDateString } from '../../utils/date';
 import {
   computeOverallScore,
@@ -57,6 +58,14 @@ export function useDashboard() {
     studySessions,
     dailyStudyTargetMinutes,
   } = useLearn();
+  const {
+    defaultCurrency,
+    categories: financeCategories,
+    transactions,
+    budgets,
+    savingsGoals,
+    upsertTransaction,
+  } = useMoney();
 
   const now = new Date();
   const today = getLocalDateString(now);
@@ -134,6 +143,14 @@ export function useDashboard() {
     [studySessions, readingItems, dailyStudyTargetMinutes],
   );
 
+  const moneyInputs = useMemo(
+    () => ({
+      transactions,
+      budgets,
+    }),
+    [transactions, budgets],
+  );
+
   const pillars = useMemo(
     () =>
       computePillarScores({
@@ -144,8 +161,9 @@ export function useDashboard() {
         healthInputs,
         mindInputs,
         learnInputs,
+        moneyInputs,
       }),
-    [today, tasks, habits, habitLogs, healthInputs, mindInputs, learnInputs],
+    [today, tasks, habits, habitLogs, healthInputs, mindInputs, learnInputs, moneyInputs],
   );
 
   const overallScore = useMemo(() => computeOverallScore(pillars), [pillars]);
@@ -160,8 +178,9 @@ export function useDashboard() {
         healthInputs,
         mindInputs,
         learnInputs,
+        moneyInputs,
       ),
-    [today, tasks, habits, habitLogs, healthInputs, mindInputs, learnInputs],
+    [today, tasks, habits, habitLogs, healthInputs, mindInputs, learnInputs, moneyInputs],
   );
 
   const upcomingGoals = useMemo(
@@ -194,6 +213,14 @@ export function useDashboard() {
     [meditations, today],
   );
 
+  const todayExpenseCents = useMemo(
+    () =>
+      transactions
+        .filter((t) => t.date === today && t.type === 'expense')
+        .reduce((sum, t) => sum + t.amountCents, 0),
+    [transactions, today],
+  );
+
   const hasAnyUserData =
     tasks.length > 0 ||
     habits.length > 0 ||
@@ -213,7 +240,10 @@ export function useDashboard() {
     skills.length > 0 ||
     courses.length > 0 ||
     readingItems.length > 0 ||
-    studySessions.length > 0;
+    studySessions.length > 0 ||
+    transactions.length > 0 ||
+    budgets.length > 0 ||
+    savingsGoals.length > 0;
 
   const backupReminderDue = isBackupReminderDue(
     lastExportAt,
@@ -248,9 +278,21 @@ export function useDashboard() {
     });
   };
 
+  const logExpenseToday = (amountCents: number, category: string, note: string) => {
+    upsertTransaction({
+      type: 'expense',
+      amountCents,
+      category,
+      date: today,
+      note,
+    });
+  };
+
   return {
     profileName: settings.profileName,
     theme: settings.theme,
+    defaultCurrency,
+    financeCategories,
     today,
     greeting,
     formattedDate,
@@ -260,6 +302,7 @@ export function useDashboard() {
     waterTargetMl: targets.dailyWaterTargetMl,
     todayMood,
     todayMeditationMinutes,
+    todayExpenseCents,
     pillars,
     overallScore,
     weeklyPerformance,
@@ -271,6 +314,7 @@ export function useDashboard() {
     addWaterToday,
     saveMoodToday,
     logMeditationToday,
+    logExpenseToday,
     toggleTaskStatus,
     toggleHabitToday: (habitId: string) => toggleHabitForDate(habitId, today),
   };

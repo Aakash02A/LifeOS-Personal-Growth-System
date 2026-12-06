@@ -219,6 +219,42 @@ describe('dashboard scores service', () => {
     expect(withRealLearn.find((p) => p.id === 'learn')?.score).toBe(50);
     expect(withRealLearn.find((p) => p.id === 'learn')?.hint).toBe('1/2 targets');
     expect(computeOverallScore(withRealLearn)).toBe(75); // (100 + 50) / 2
+
+    // Real moneyInputs integration computes Financial pillar & blends overall score
+    const withRealMoney = computePillarScores({
+      date: '2026-12-06',
+      tasks,
+      habits: [habit],
+      habitLogs: logs,
+      moneyInputs: {
+        transactions: [
+          {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            type: 'expense',
+            amountCents: 2000,
+            category: 'Food',
+            date: '2026-12-06',
+            note: 'Lunch',
+            createdAt: TS,
+            updatedAt: TS,
+          },
+        ],
+        budgets: [
+          {
+            id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            month: '2026-12',
+            category: 'Food',
+            limitCents: 31000,
+            createdAt: TS,
+            updatedAt: TS,
+          },
+        ],
+      },
+    });
+    expect(withRealMoney.find((p) => p.id === 'money')?.isConfigured).toBe(true);
+    expect(withRealMoney.find((p) => p.id === 'money')?.score).toBe(100);
+    expect(withRealMoney.find((p) => p.id === 'money')?.hint).toBe('2/2 checks');
+    expect(computeOverallScore(withRealMoney)).toBe(100);
   });
 
   it('builds 7-day weekly performance series ending on referenceDate', () => {

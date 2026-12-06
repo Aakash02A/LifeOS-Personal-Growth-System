@@ -1,8 +1,25 @@
-import { AlertCircle, Check, Download, HardDrive, Lock, ShieldAlert, Trash2, Upload } from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  Download,
+  HardDrive,
+  Lock,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  Upload,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { ImportMode, ImportPreview } from '../types/storage';
 import { getLocalDateString } from '../utils/date';
-import { formatBytes } from '../utils/format';
+import {
+  DEFAULT_FINANCE_CATEGORIES,
+  SUPPORTED_CURRENCIES,
+  formatBytes,
+  type CurrencyCode,
+} from '../utils/format';
 import { isValidPinFormat, verifyPin } from '../utils/pin';
 import { useSettings } from './useSettings';
 
@@ -36,6 +53,9 @@ export function SettingsPage() {
   const [importError, setImportError] = useState<string | null>(null);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [newCategoryInput, setNewCategoryInput] = useState('');
+  const [categoryError, setCategoryError] = useState<string | null>(null);
 
   const [resetInput, setResetInput] = useState('');
   const [resetMessage, setResetMessage] = useState<string | null>(null);
@@ -209,6 +229,49 @@ export function SettingsPage() {
     setNewPinInput('');
     setConfirmPinInput('');
     setPinSuccess('Screen lock disabled.');
+  };
+
+  const handleAddCategory = (event: FormEvent) => {
+    event.preventDefault();
+    const cleaned = newCategoryInput.trim();
+    if (!cleaned) {
+      setCategoryError('Enter a category name.');
+      return;
+    }
+    if (
+      settings.financeCategories.some(
+        (c) => c.toLowerCase() === cleaned.toLowerCase(),
+      )
+    ) {
+      setCategoryError('This category already exists.');
+      return;
+    }
+    if (settings.financeCategories.length >= 40) {
+      setCategoryError('Maximum of 40 categories reached.');
+      return;
+    }
+
+    updateSettings({
+      financeCategories: [...settings.financeCategories, cleaned.slice(0, 60)],
+    });
+    setNewCategoryInput('');
+    setCategoryError(null);
+  };
+
+  const handleRemoveCategory = (category: string) => {
+    if (settings.financeCategories.length <= 1) {
+      setCategoryError('At least one category must remain.');
+      return;
+    }
+    setCategoryError(null);
+    updateSettings({
+      financeCategories: settings.financeCategories.filter((c) => c !== category),
+    });
+  };
+
+  const handleRestoreDefaultCategories = () => {
+    setCategoryError(null);
+    updateSettings({ financeCategories: [...DEFAULT_FINANCE_CATEGORIES] });
   };
 
   const canReset = resetInput === 'RESET';
@@ -452,6 +515,107 @@ export function SettingsPage() {
           )}
         </div>
       </form>
+
+      {/* Financial Preferences */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+        <div className="flex items-start gap-2.5">
+          <Wallet className="h-4 w-4 text-slate-500 dark:text-slate-400 mt-1 shrink-0" aria-hidden="true" />
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Financial Preferences
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Choose your display currency and customize transaction/budget categories.
+            </p>
+          </div>
+        </div>
+
+        <div className="max-w-xs">
+          <label
+            htmlFor="default-currency"
+            className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+          >
+            Default Currency
+          </label>
+          <select
+            id="default-currency"
+            value={settings.defaultCurrency}
+            onChange={(e) =>
+              updateSettings({ defaultCurrency: e.target.value as CurrencyCode })
+            }
+            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {SUPPORTED_CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              Categories
+            </span>
+            <button
+              type="button"
+              onClick={handleRestoreDefaultCategories}
+              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              Restore defaults
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {settings.financeCategories.map((category) => (
+              <span
+                key={category}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200"
+              >
+                <span>{category}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveCategory(category)}
+                  aria-label={`Remove category ${category}`}
+                  className="text-slate-400 hover:text-red-600 dark:hover:text-red-400"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+          </div>
+
+          <form onSubmit={handleAddCategory} className="space-y-1.5 max-w-sm">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                maxLength={60}
+                value={newCategoryInput}
+                onChange={(e) => {
+                  setNewCategoryInput(e.target.value);
+                  if (categoryError) setCategoryError(null);
+                }}
+                placeholder="New category (e.g. Subscriptions)"
+                aria-label="New finance category"
+                className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <button
+                type="submit"
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add
+              </button>
+            </div>
+            {categoryError && (
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                {categoryError}
+              </p>
+            )}
+          </form>
+        </div>
+      </div>
 
       {/* Screen Lock (PIN) */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">

@@ -27,9 +27,15 @@ import {
   moodLogsArraySchema,
   stressActivitiesArraySchema,
 } from '../modules/mind/schemas';
+import {
+  budgetsArraySchema,
+  savingsGoalsArraySchema,
+  transactionsArraySchema,
+} from '../modules/money/schemas';
 import type { UserSettings } from '../types/settings';
 import type { StorageKey, StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
+import { DEFAULT_FINANCE_CATEGORIES, SUPPORTED_CURRENCIES } from '../utils/format';
 import { generateId } from '../utils/id';
 import { baseRecordSchema, isoStringSchema, uuidSchema } from './baseSchemas';
 import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS } from './keys';
@@ -58,6 +64,12 @@ export const settingsSchema = baseRecordSchema.extend({
   dailyWaterTargetMl: z.number().int().min(250).max(10000).default(2500),
   dailySleepTargetHours: z.number().min(3).max(16).default(8),
   dailyStudyTargetMinutes: z.number().int().min(5).max(720).default(30),
+  defaultCurrency: z.enum(SUPPORTED_CURRENCIES).default('USD'),
+  financeCategories: z
+    .array(z.string().trim().min(1).max(60))
+    .min(1)
+    .max(40)
+    .default([...DEFAULT_FINANCE_CATEGORIES]),
   appLockPinHash: z.string().min(32).max(128).nullable().default(null),
   appLockPinSalt: z.string().min(8).max(128).nullable().default(null),
 });
@@ -88,6 +100,8 @@ export function createDefaultSettings(): UserSettings {
     dailyWaterTargetMl: 2500,
     dailySleepTargetHours: 8,
     dailyStudyTargetMinutes: 30,
+    defaultCurrency: 'USD',
+    financeCategories: [...DEFAULT_FINANCE_CATEGORIES],
     appLockPinHash: null,
     appLockPinSalt: null,
     createdAt: now,
@@ -116,6 +130,9 @@ const COLLECTION_SCHEMA_MAP: Partial<Record<StorageKey, z.ZodType<unknown>>> = {
   [STORAGE_KEYS.COURSES]: coursesArraySchema,
   [STORAGE_KEYS.READING_ITEMS]: readingItemsArraySchema,
   [STORAGE_KEYS.STUDY_SESSIONS]: studySessionsArraySchema,
+  [STORAGE_KEYS.TRANSACTIONS]: transactionsArraySchema,
+  [STORAGE_KEYS.BUDGETS]: budgetsArraySchema,
+  [STORAGE_KEYS.SAVINGS_GOALS]: savingsGoalsArraySchema,
   [STORAGE_KEYS.TASKS]: tasksArraySchema,
   [STORAGE_KEYS.HABITS]: habitsArraySchema,
   [STORAGE_KEYS.HABIT_LOGS]: habitLogsArraySchema,

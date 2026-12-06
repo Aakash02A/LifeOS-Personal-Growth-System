@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '../utils/format';
 import type { BaseRecord, ThemeMode, WeekStartDay } from './common';
 
 export interface UserSettings extends BaseRecord {
@@ -8,6 +9,8 @@ export interface UserSettings extends BaseRecord {
   dailyWaterTargetMl: number;
   dailySleepTargetHours: number;
   dailyStudyTargetMinutes: number;
+  defaultCurrency: CurrencyCode;
+  financeCategories: string[];
   appLockPinHash: string | null;
   appLockPinSalt: string | null;
 }
@@ -22,6 +25,8 @@ export type SettingsUpdateInput = Partial<
     | 'dailyWaterTargetMl'
     | 'dailySleepTargetHours'
     | 'dailyStudyTargetMinutes'
+    | 'defaultCurrency'
+    | 'financeCategories'
     | 'appLockPinHash'
     | 'appLockPinSalt'
   >

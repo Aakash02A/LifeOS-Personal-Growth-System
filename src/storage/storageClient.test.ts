@@ -88,20 +88,20 @@ describe('storageClient & storage module', () => {
     expect(client.getCorruptedEntries()).toHaveLength(1);
   });
 
-  it('runs v1 through v4 migrations to initialize meta and default settings', () => {
+  it('runs v1 through v5 migrations to initialize meta and default settings', () => {
     const backend = createMemoryStorageBackend();
     const client = createStorageClient(backend);
 
     const result = runMigrations(client);
     expect(result.corrupted).toBe(false);
-    expect(result.currentVersion).toBe(4);
-    expect(result.appliedVersions).toEqual([1, 2, 3, 4]);
+    expect(result.currentVersion).toBe(5);
+    expect(result.appliedVersions).toEqual([1, 2, 3, 4, 5]);
 
     const meta = client.get(STORAGE_KEYS.META, metaSchema, {
       schemaVersion: 0,
       updatedAt: '',
     });
-    expect(meta.schemaVersion).toBe(4);
+    expect(meta.schemaVersion).toBe(5);
 
     const settings = client.get(
       STORAGE_KEYS.SETTINGS,
@@ -115,6 +115,9 @@ describe('storageClient & storage module', () => {
     expect(settings.dailyWaterTargetMl).toBe(2500);
     expect(settings.dailySleepTargetHours).toBe(8);
     expect(settings.dailyStudyTargetMinutes).toBe(30);
+    expect(settings.defaultCurrency).toBe('USD');
+    expect(settings.financeCategories).toContain('Food');
+    expect(settings.financeCategories).toContain('Salary');
     expect(settings.appLockPinHash).toBeNull();
     expect(settings.appLockPinSalt).toBeNull();
 

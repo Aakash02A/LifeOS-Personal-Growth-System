@@ -2,6 +2,11 @@ import { Check, Droplets, Plus, Smile, Wallet, Wind, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { MoodLog, MoodScore } from '../../modules/mind/types';
+import {
+  formatCurrencyCents,
+  parseMajorInputToCents,
+  type CurrencyCode,
+} from '../../utils/format';
 
 type QuickLogKind = 'water' | 'mood' | 'expense' | 'meditation';
 
@@ -12,9 +17,13 @@ interface QuickLogBarProps {
   waterTargetMl: number;
   todayMood: MoodLog | null;
   todayMeditationMinutes: number;
+  todayExpenseCents: number;
+  defaultCurrency: CurrencyCode;
+  financeCategories: string[];
   onAddWater: (amountMl: number) => void;
   onSaveMood: (score: MoodScore, tags: string[], note: string) => void;
   onLogMeditation: (durationMinutes: number, notes: string) => void;
+  onLogExpense: (amountCents: number, category: string, note: string) => void;
 }
 
 export function QuickLogBar({
@@ -22,9 +31,13 @@ export function QuickLogBar({
   waterTargetMl,
   todayMood,
   todayMeditationMinutes,
+  todayExpenseCents,
+  defaultCurrency,
+  financeCategories,
   onAddWater,
   onSaveMood,
   onLogMeditation,
+  onLogExpense,
 }: QuickLogBarProps) {
   const [activeKind, setActiveKind] = useState<QuickLogKind | null>(null);
 
@@ -42,6 +55,17 @@ export function QuickLogBar({
   const [medNote, setMedNote] = useState('');
   const [medError, setMedError] = useState<string | null>(null);
   const [medSavedNotice, setMedSavedNotice] = useState<string | null>(null);
+
+  // Expense state
+  const defaultExpenseCategory =
+    financeCategories.find((c) => c.toLowerCase() !== 'salary') ??
+    financeCategories[0] ??
+    'Other';
+  const [expenseAmount, setExpenseAmount] = useState('');
+  const [expenseCategory, setExpenseCategory] = useState(defaultExpenseCategory);
+  const [expenseNote, setExpenseNote] = useState('');
+  const [expenseError, setExpenseError] = useState<string | null>(null);
+  const [expenseSavedNotice, setExpenseSavedNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!activeKind) return;
@@ -67,6 +91,15 @@ export function QuickLogBar({
     setMedError(null);
     setMedSavedNotice(null);
     setActiveKind('meditation');
+  };
+
+  const openExpenseModal = () => {
+    setExpenseAmount('');
+    setExpenseCategory(defaultExpenseCategory);
+    setExpenseNote('');
+    setExpenseError(null);
+    setExpenseSavedNotice(null);
+    setActiveKind('expense');
   };
 
   const handleCustomWaterSubmit = (event: FormEvent) => {
@@ -114,6 +147,22 @@ export function QuickLogBar({
     );
   };
 
+  const handleExpenseSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const amountCents = parseMajorInputToCents(expenseAmount);
+    if (amountCents === null || amountCents <= 0) {
+      setExpenseError('Enter a valid amount greater than 0.');
+      return;
+    }
+    onLogExpense(amountCents, expenseCategory, expenseNote);
+    setExpenseAmount('');
+    setExpenseNote('');
+    setExpenseError(null);
+    setExpenseSavedNotice(
+      `Logged ${formatCurrencyCents(amountCents, defaultCurrency)} under ${expenseCategory}.`,
+    );
+  };
+
   return (
     <>
       <div
@@ -144,7 +193,7 @@ export function QuickLogBar({
 
         <button
           type="button"
-          onClick={() => setActiveKind('expense')}
+          onClick={openExpenseModal}
           className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors whitespace-nowrap"
         >
           <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
@@ -505,7 +554,7 @@ export function QuickLogBar({
         </div>
       )}
 
-      {/* Stub Modal for Upcoming Expense Module */}
+      {/* Live Expense Quick-Log Modal */}
       {activeKind === 'expense' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
@@ -513,10 +562,11 @@ export function QuickLogBar({
             onClick={() => setActiveKind(null)}
             aria-hidden="true"
           />
-          <div
+          <form
+            onSubmit={handleExpenseSubmit}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="quick-log-modal-title"
+            aria-labelledby="quick-expense-modal-title"
             className="relative z-10 w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-lg"
           >
             <div className="flex items-start justify-between gap-3">
@@ -525,12 +575,17 @@ export function QuickLogBar({
                   className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0"
                   aria-hidden="true"
                 />
-                <h3
-                  id="quick-log-modal-title"
-                  className="text-base font-semibold text-slate-900 dark:text-slate-100"
-                >
-                  Log Expense
-                </h3>
+                <div>
+                  <h3
+                    id="quick-expense-modal-title"
+                    className="text-base font-semibold text-slate-900 dark:text-slate-100"
+                  >
+                    Quick Log Expense
+                  </h3>
+                  <p className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    Today: {formatCurrencyCents(todayExpenseCents, defaultCurrency)}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -542,27 +597,106 @@ export function QuickLogBar({
               </button>
             </div>
 
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Expense logging in minor units (cents) will connect directly to the Finance module once it is built. You can preview the Finance workspace anytime.
-            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="quick-expense-amount"
+                  className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+                >
+                  Amount ({defaultCurrency})
+                </label>
+                <input
+                  id="quick-expense-amount"
+                  type="text"
+                  inputMode="decimal"
+                  value={expenseAmount}
+                  onChange={(e) => {
+                    setExpenseAmount(e.target.value);
+                    if (expenseError) setExpenseError(null);
+                    if (expenseSavedNotice) setExpenseSavedNotice(null);
+                  }}
+                  placeholder="12.50"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
 
-            <div className="pt-2 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setActiveKind(null)}
-                className="min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              <div>
+                <label
+                  htmlFor="quick-expense-category"
+                  className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+                >
+                  Category
+                </label>
+                <select
+                  id="quick-expense-category"
+                  value={expenseCategory}
+                  onChange={(e) => setExpenseCategory(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {financeCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="quick-expense-note"
+                className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
               >
-                Close
-              </button>
+                Note (optional)
+              </label>
+              <input
+                id="quick-expense-note"
+                type="text"
+                maxLength={300}
+                value={expenseNote}
+                onChange={(e) => setExpenseNote(e.target.value)}
+                placeholder="Coffee, transit..."
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            {expenseError && (
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                {expenseError}
+              </p>
+            )}
+            {expenseSavedNotice && (
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                {expenseSavedNotice}
+              </p>
+            )}
+
+            <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800">
               <Link
                 to="/money"
                 onClick={() => setActiveKind(null)}
-                className="min-h-[40px] inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap"
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
               >
                 Open Financial Management
               </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveKind(null)}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                >
+                  Done
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Log
+                </button>
+              </div>
             </div>
-          </div>
+          </form>
         </div>
       )}
     </>

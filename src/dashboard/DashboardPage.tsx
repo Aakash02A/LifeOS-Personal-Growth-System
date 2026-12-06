@@ -11,6 +11,8 @@ export function DashboardPage() {
   const {
     profileName,
     theme,
+    defaultCurrency,
+    financeCategories,
     greeting,
     formattedDate,
     todayTasks,
@@ -19,6 +21,7 @@ export function DashboardPage() {
     waterTargetMl,
     todayMood,
     todayMeditationMinutes,
+    todayExpenseCents,
     pillars,
     overallScore,
     weeklyPerformance,
@@ -30,6 +33,7 @@ export function DashboardPage() {
     addWaterToday,
     saveMoodToday,
     logMeditationToday,
+    logExpenseToday,
     toggleTaskStatus,
     toggleHabitToday,
   } = useDashboard();
@@ -76,9 +80,13 @@ export function DashboardPage() {
           waterTargetMl={waterTargetMl}
           todayMood={todayMood}
           todayMeditationMinutes={todayMeditationMinutes}
+          todayExpenseCents={todayExpenseCents}
+          defaultCurrency={defaultCurrency}
+          financeCategories={financeCategories}
           onAddWater={addWaterToday}
           onSaveMood={saveMoodToday}
           onLogMeditation={logMeditationToday}
+          onLogExpense={logExpenseToday}
         />
       </header>
 
