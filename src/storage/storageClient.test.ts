@@ -135,8 +135,24 @@ describe('storageClient & storage module', () => {
     }));
 
     sourceClient.set(STORAGE_KEYS.HABITS, collectionArraySchema, [
-      { id: sharedId, name: 'Meditate (Updated)', createdAt: now, updatedAt: '2026-12-06T12:00:00.000Z' },
-      { id: onlyInBackupId, name: 'Read 30m', createdAt: now, updatedAt: now },
+      {
+        id: sharedId,
+        name: 'Meditate (Updated)',
+        frequencyType: 'daily',
+        weeklyTarget: 7,
+        weekdays: [],
+        createdAt: now,
+        updatedAt: '2026-12-06T12:00:00.000Z',
+      },
+      {
+        id: onlyInBackupId,
+        name: 'Read 30m',
+        frequencyType: 'daily',
+        weeklyTarget: 7,
+        weekdays: [],
+        createdAt: now,
+        updatedAt: now,
+      },
     ]);
 
     const backup = createBackupPayload(sourceClient);
@@ -149,8 +165,24 @@ describe('storageClient & storage module', () => {
 
     const onlyLocalId = generateId();
     targetClient.set(STORAGE_KEYS.HABITS, collectionArraySchema, [
-      { id: sharedId, name: 'Meditate (Old)', createdAt: now, updatedAt: '2026-12-06T08:00:00.000Z' },
-      { id: onlyLocalId, name: 'Walk 8k steps', createdAt: now, updatedAt: now },
+      {
+        id: sharedId,
+        name: 'Meditate (Old)',
+        frequencyType: 'daily',
+        weeklyTarget: 7,
+        weekdays: [],
+        createdAt: now,
+        updatedAt: '2026-12-06T08:00:00.000Z',
+      },
+      {
+        id: onlyLocalId,
+        name: 'Walk 8k steps',
+        frequencyType: 'daily',
+        weeklyTarget: 7,
+        weekdays: [],
+        createdAt: now,
+        updatedAt: now,
+      },
     ]);
 
     // Preview & Merge

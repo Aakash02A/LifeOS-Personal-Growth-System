@@ -1,24 +1,20 @@
 import { z } from 'zod';
+import {
+  goalsArraySchema,
+  habitLogsArraySchema,
+  habitsArraySchema,
+  routinesArraySchema,
+  tasksArraySchema,
+  weeklyReviewsArraySchema,
+} from '../modules/discipline/schemas';
 import type { UserSettings } from '../types/settings';
 import type { StorageKey, StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
 import { generateId } from '../utils/id';
+import { baseRecordSchema, isoStringSchema, uuidSchema } from './baseSchemas';
 import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS } from './keys';
 
-export const isoStringSchema = z
-  .string()
-  .min(1)
-  .refine((val) => !Number.isNaN(Date.parse(val)), {
-    message: 'Expected a valid ISO date string',
-  });
-
-export const uuidSchema = z.uuid();
-
-export const baseRecordSchema = z.object({
-  id: uuidSchema,
-  createdAt: isoStringSchema,
-  updatedAt: isoStringSchema,
-});
+export { baseRecordSchema, isoStringSchema, uuidSchema };
 
 export const collectionRecordSchema = z.looseObject({
   id: uuidSchema,
@@ -71,6 +67,15 @@ export interface KeySchemaDescriptor {
   fallback: () => unknown;
 }
 
+const COLLECTION_SCHEMA_MAP: Partial<Record<StorageKey, z.ZodType<unknown>>> = {
+  [STORAGE_KEYS.TASKS]: tasksArraySchema,
+  [STORAGE_KEYS.HABITS]: habitsArraySchema,
+  [STORAGE_KEYS.HABIT_LOGS]: habitLogsArraySchema,
+  [STORAGE_KEYS.ROUTINES]: routinesArraySchema,
+  [STORAGE_KEYS.GOALS]: goalsArraySchema,
+  [STORAGE_KEYS.WEEKLY_REVIEWS]: weeklyReviewsArraySchema,
+};
+
 export function getSchemaForKey(key: StorageKey): KeySchemaDescriptor | null {
   if (key === STORAGE_KEYS.META) {
     return {
@@ -86,6 +91,16 @@ export function getSchemaForKey(key: StorageKey): KeySchemaDescriptor | null {
       fallback: createDefaultSettings,
     };
   }
+
+  const specificSchema = COLLECTION_SCHEMA_MAP[key];
+  if (specificSchema) {
+    return {
+      kind: 'collection',
+      schema: specificSchema,
+      fallback: () => [],
+    };
+  }
+
   const knownKeys = Object.values(STORAGE_KEYS) as StorageKey[];
   if (knownKeys.includes(key)) {
     return {
