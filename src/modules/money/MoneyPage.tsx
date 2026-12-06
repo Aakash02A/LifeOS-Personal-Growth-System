@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { handleTabListKeyDown } from '../../utils/keyboard';
 import { BudgetsTab } from './components/BudgetsTab';
 import { ReportsTab } from './components/ReportsTab';
 import { SavingsTab } from './components/SavingsTab';
@@ -58,7 +59,9 @@ export function MoneyPage() {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(tab.key)}
+                onKeyDown={(e) => handleTabListKeyDown(e, TABS, tab.key, setActiveTab)}
                 className={`min-h-[40px] px-4 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'

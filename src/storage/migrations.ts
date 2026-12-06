@@ -135,6 +135,31 @@ export const migrations: StorageMigration[] = [
       }
     },
   },
+  {
+    version: 7,
+    description: 'Add onboardingCompleted flag to user settings',
+    migrate: (client) => {
+      if (client.hasKey(STORAGE_KEYS.SETTINGS)) {
+        const result = client.readResult(
+          STORAGE_KEYS.SETTINGS,
+          settingsSchema,
+          createDefaultSettings(),
+        );
+        if (!result.corrupted) {
+          const hasExistingCollections = client
+            .listKeys()
+            .some((k) => k !== STORAGE_KEYS.META && k !== STORAGE_KEYS.SETTINGS);
+          const customizedProfile = result.data.profileName !== 'Personal';
+          client.set(STORAGE_KEYS.SETTINGS, settingsSchema, {
+            ...result.data,
+            onboardingCompleted:
+              result.data.onboardingCompleted || hasExistingCollections || customizedProfile,
+            updatedAt: getIsoTimestamp(),
+          });
+        }
+      }
+    },
+  },
 ];
 
 export interface MigrationRunResult {

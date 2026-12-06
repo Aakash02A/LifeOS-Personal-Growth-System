@@ -294,6 +294,7 @@ export function useDashboard() {
     theme: settings.theme,
     defaultCurrency,
     financeCategories,
+    hasAnyUserData,
     today,
     greeting,
     formattedDate,

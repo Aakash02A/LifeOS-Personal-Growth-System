@@ -2,6 +2,7 @@ import { Lock, Moon, Sun } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { NAV_DESTINATIONS } from '../app/navigation';
 import { useSettings } from '../app/useSettings';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export function Sidebar() {
   const { settings, toggleTheme, hasAppLock, lockApp } = useSettings();
@@ -41,7 +42,9 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1">
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+        <PWAInstallButton variant="sidebar" />
+
         {hasAppLock && (
           <button
             type="button"

@@ -217,6 +217,56 @@ export function getWeekRange(
   };
 }
 
+function scopeReportDataToRange(
+  data: AllReportData,
+  rangeStart: LocalDateString,
+  rangeEnd: LocalDateString,
+): AllReportData {
+  const startMonth = rangeStart.slice(0, 7);
+  const endMonth = rangeEnd.slice(0, 7);
+  const startMonthPrefix = `${startMonth}-`;
+  const endMonthPrefix = `${endMonth}-`;
+
+  return {
+    ...data,
+    tasks: data.tasks.filter(
+      (t) => t.dueDate !== null && t.dueDate >= rangeStart && t.dueDate <= rangeEnd,
+    ),
+    habitLogs: data.habitLogs.filter(
+      (l) => l.completed && l.date >= rangeStart && l.date <= rangeEnd,
+    ),
+    workouts: data.workouts.filter((w) => w.date >= rangeStart && w.date <= rangeEnd),
+    meals: data.meals.filter((m) => m.date >= rangeStart && m.date <= rangeEnd),
+    waterLogs: data.waterLogs.filter((w) => w.date >= rangeStart && w.date <= rangeEnd),
+    sleepLogs: data.sleepLogs.filter((s) => s.date >= rangeStart && s.date <= rangeEnd),
+    moodLogs: data.moodLogs.filter((m) => m.date >= rangeStart && m.date <= rangeEnd),
+    journalEntries: data.journalEntries.filter(
+      (j) => j.date >= rangeStart && j.date <= rangeEnd,
+    ),
+    meditations: data.meditations.filter(
+      (m) => m.date >= rangeStart && m.date <= rangeEnd,
+    ),
+    studySessions: data.studySessions.filter(
+      (s) => s.date >= rangeStart && s.date <= rangeEnd,
+    ),
+    readingItems: data.readingItems.filter(
+      (r) =>
+        (r.finishedDate !== null &&
+          r.finishedDate >= rangeStart &&
+          r.finishedDate <= rangeEnd) ||
+        r.readDates.some((d) => d >= rangeStart && d <= rangeEnd),
+    ),
+    budgets: data.budgets.filter(
+      (b) => b.month === startMonth || b.month === endMonth,
+    ),
+    transactions: data.transactions.filter(
+      (t) =>
+        t.date <= rangeEnd &&
+        (t.date.startsWith(startMonthPrefix) || t.date.startsWith(endMonthPrefix)),
+    ),
+  };
+}
+
 export function computeDailySnapshot(
   date: LocalDateString,
   data: AllReportData,
@@ -412,7 +462,8 @@ export function computeWeeklyReport(
       : weekDates;
   const evaluatedSet = new Set(evaluatedList);
 
-  const days = weekDates.map((d) => computeDailySnapshot(d, data));
+  const scopedData = scopeReportDataToRange(data, weekStart, weekEnd);
+  const days = weekDates.map((d) => computeDailySnapshot(d, scopedData));
   const { pillarAverages, overallAverage, bestDay, worstDay } = summarizeSnapshots(
     days,
     evaluatedSet,
@@ -568,7 +619,8 @@ export function computeMonthlyReport(
       : monthDates;
   const evaluatedSet = new Set(evaluatedList);
 
-  const days = monthDates.map((d) => computeDailySnapshot(d, data));
+  const scopedData = scopeReportDataToRange(data, monthStart, monthEnd);
+  const days = monthDates.map((d) => computeDailySnapshot(d, scopedData));
   const { pillarAverages, overallAverage, bestDay, worstDay } = summarizeSnapshots(
     days,
     evaluatedSet,

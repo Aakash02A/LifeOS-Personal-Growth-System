@@ -1,12 +1,15 @@
 import {
   STORAGE_KEYS,
   applyImport,
+  clearSampleData,
   createDefaultMeta,
   createDefaultSettings,
   exportAll,
   getSchemaForKey,
   getStorageUsage,
+  hasSampleData,
   importAll,
+  loadSampleData,
   metaSchema,
   runMigrations,
   settingsSchema,
@@ -74,6 +77,18 @@ export const settingsService = {
   applyImportPreview(preview: ImportPreview, mode: ImportMode): UserSettings {
     applyImport(preview, mode, storageClient);
     return this.getSettings();
+  },
+
+  hasSampleData(): boolean {
+    return hasSampleData(storageClient);
+  },
+
+  loadSampleData(): { recordsCreated: number } {
+    return loadSampleData(storageClient);
+  },
+
+  clearSampleData(): void {
+    clearSampleData(storageClient);
   },
 
   resetAllData(): UserSettings {

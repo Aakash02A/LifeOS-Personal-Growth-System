@@ -73,6 +73,7 @@ export const settingsSchema = baseRecordSchema.extend({
     .default([...DEFAULT_FINANCE_CATEGORIES]),
   appLockPinHash: z.string().min(32).max(128).nullable().default(null),
   appLockPinSalt: z.string().min(8).max(128).nullable().default(null),
+  onboardingCompleted: z.boolean().default(false),
 });
 
 export const backupPayloadSchema = z.object({
@@ -106,6 +107,7 @@ export function createDefaultSettings(): UserSettings {
     financeCategories: [...DEFAULT_FINANCE_CATEGORIES],
     appLockPinHash: null,
     appLockPinSalt: null,
+    onboardingCompleted: false,
     createdAt: now,
     updatedAt: now,
   };

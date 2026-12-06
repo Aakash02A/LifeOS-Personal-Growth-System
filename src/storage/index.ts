@@ -43,3 +43,9 @@ export {
   previewImportText,
 } from './backup';
 export { getStorageUsage } from './usage';
+export {
+  clearSampleData,
+  hasSampleData,
+  isSampleId,
+  loadSampleData,
+} from './sampleData';

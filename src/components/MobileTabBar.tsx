@@ -1,11 +1,22 @@
 import { MoreHorizontal, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { MOBILE_PRIMARY_PATHS, NAV_DESTINATIONS } from '../app/navigation';
 
 export function MobileTabBar() {
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMoreOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreOpen]);
 
   const primaryItems = NAV_DESTINATIONS.filter((item) =>
     MOBILE_PRIMARY_PATHS.includes(item.path),

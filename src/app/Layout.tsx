@@ -2,6 +2,9 @@ import { Lock, Moon, Sun } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
 import { AppLockScreen } from '../components/AppLockScreen';
 import { MobileTabBar } from '../components/MobileTabBar';
+import { OfflineIndicator } from '../components/OfflineIndicator';
+import { OnboardingModal } from '../components/OnboardingModal';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { RecoveryScreen } from '../components/RecoveryScreen';
 import { Sidebar } from '../components/Sidebar';
 import { useSettings } from './useSettings';
@@ -21,6 +24,13 @@ export function Layout() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       <Sidebar />
 
       <div className="md:pl-64 print:pl-0 flex flex-col min-h-screen">
@@ -35,7 +45,8 @@ export function Layout() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            <PWAInstallButton variant="compact" />
             {hasAppLock && (
               <button
                 type="button"
@@ -61,12 +72,19 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl print:max-w-none mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 md:pb-10 print:p-0">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 w-full max-w-6xl print:max-w-none mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 md:pb-10 print:p-0 focus:outline-none"
+        >
+          <OfflineIndicator />
           <Outlet />
         </main>
       </div>
 
       <MobileTabBar />
+
+      {!settings.onboardingCompleted && <OnboardingModal />}
     </div>
   );
 }

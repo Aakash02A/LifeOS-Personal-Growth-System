@@ -14,6 +14,7 @@ export interface UserSettings extends BaseRecord {
   financeCategories: string[];
   appLockPinHash: string | null;
   appLockPinSalt: string | null;
+  onboardingCompleted: boolean;
 }
 
 export type SettingsUpdateInput = Partial<
@@ -31,5 +32,6 @@ export type SettingsUpdateInput = Partial<
     | 'financeCategories'
     | 'appLockPinHash'
     | 'appLockPinSalt'
+    | 'onboardingCompleted'
   >
 >;

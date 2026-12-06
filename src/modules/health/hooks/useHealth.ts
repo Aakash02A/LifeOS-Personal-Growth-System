@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSettings } from '../../../app/useSettings';
 import type { LocalDateString } from '../../../types/common';
 import {
@@ -25,6 +25,19 @@ export function useHealth() {
   );
   const [bodyMetrics, setBodyMetrics] = useState<BodyMetric[]>(() =>
     healthService.getBodyMetrics(),
+  );
+
+  const targets = useMemo(
+    () => ({
+      dailyCalorieTarget: settings.dailyCalorieTarget,
+      dailyWaterTargetMl: settings.dailyWaterTargetMl,
+      dailySleepTargetHours: settings.dailySleepTargetHours,
+    }),
+    [
+      settings.dailyCalorieTarget,
+      settings.dailyWaterTargetMl,
+      settings.dailySleepTargetHours,
+    ],
   );
 
   const addWorkout = useCallback(
@@ -109,11 +122,7 @@ export function useHealth() {
 
   return {
     theme: settings.theme,
-    targets: {
-      dailyCalorieTarget: settings.dailyCalorieTarget,
-      dailyWaterTargetMl: settings.dailyWaterTargetMl,
-      dailySleepTargetHours: settings.dailySleepTargetHours,
-    },
+    targets,
     workouts,
     meals,
     waterLogs,

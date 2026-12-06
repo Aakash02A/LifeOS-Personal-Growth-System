@@ -72,7 +72,7 @@ export function PillarRings({ pillars, overallScore }: PillarRingsProps) {
                   className={`absolute font-mono text-base font-semibold tabular-nums ${
                     pillar.isConfigured
                       ? 'text-slate-900 dark:text-slate-100'
-                      : 'text-slate-400 dark:text-slate-500'
+                      : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {pillar.score}

@@ -24,12 +24,15 @@ export interface SettingsContextValue {
   corruptedEntries: CorruptedEntry[];
   isAppLocked: boolean;
   hasAppLock: boolean;
+  sampleDataLoaded: boolean;
   updateSettings: (patch: SettingsUpdateInput) => UserSettings;
   toggleTheme: () => void;
   refreshUsage: () => void;
   exportBackup: () => void;
   previewImport: (file: File) => Promise<ImportPreview>;
   applyImport: (preview: ImportPreview, mode: ImportMode) => void;
+  loadSampleData: () => { recordsCreated: number };
+  clearSampleData: () => void;
   resetAllData: () => void;
   resetCorruptedKeys: (keys: StorageKey[]) => void;
   downloadRawDiagnostic: () => void;
@@ -58,14 +61,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [corruptedEntries, setCorruptedEntries] = useState<CorruptedEntry[]>(() =>
     settingsService.getCorruptedEntries(),
   );
+  const [sampleDataLoaded, setSampleDataLoaded] = useState<boolean>(() =>
+    settingsService.hasSampleData(),
+  );
 
-  // Sync Tailwind .dark class on <html>
+  // Sync Tailwind .dark class on <html> and browser theme-color meta tag
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
+    }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', settings.theme === 'dark' ? '#0f172a' : '#f8fafc');
     }
   }, [settings.theme]);
 
@@ -112,15 +122,30 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setUsage(settingsService.getUsage());
     setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
+    setSampleDataLoaded(settingsService.hasSampleData());
     if (!nextSettings.appLockPinHash) {
       setIsAppLocked(false);
     }
+  }, []);
+
+  const loadSampleData = useCallback(() => {
+    const res = settingsService.loadSampleData();
+    setSampleDataLoaded(true);
+    setUsage(settingsService.getUsage());
+    return res;
+  }, []);
+
+  const clearSampleData = useCallback(() => {
+    settingsService.clearSampleData();
+    setSampleDataLoaded(false);
+    setUsage(settingsService.getUsage());
   }, []);
 
   const resetAllData = useCallback(() => {
     const fresh = settingsService.resetAllData();
     setSettings(fresh);
     setIsAppLocked(false);
+    setSampleDataLoaded(false);
     setUsage(settingsService.getUsage());
     setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
@@ -189,12 +214,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       corruptedEntries,
       isAppLocked,
       hasAppLock,
+      sampleDataLoaded,
       updateSettings,
       toggleTheme,
       refreshUsage,
       exportBackup,
       previewImport,
       applyImport,
+      loadSampleData,
+      clearSampleData,
       resetAllData,
       resetCorruptedKeys,
       downloadRawDiagnostic,
@@ -210,12 +238,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       corruptedEntries,
       isAppLocked,
       hasAppLock,
+      sampleDataLoaded,
       updateSettings,
       toggleTheme,
       refreshUsage,
       exportBackup,
       previewImport,
       applyImport,
+      loadSampleData,
+      clearSampleData,
       resetAllData,
       resetCorruptedKeys,
       downloadRawDiagnostic,

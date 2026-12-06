@@ -13,6 +13,7 @@ export function DashboardPage() {
     theme,
     defaultCurrency,
     financeCategories,
+    hasAnyUserData,
     greeting,
     formattedDate,
     todayTasks,
@@ -89,6 +90,25 @@ export function DashboardPage() {
           onLogExpense={logExpenseToday}
         />
       </header>
+
+      {!hasAnyUserData && (
+        <div className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              Your workspace is ready
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Start by logging Water, Mood, or a Task above, or load 1 year of sample data in Settings to preview charts and reports.
+            </p>
+          </div>
+          <Link
+            to="/settings"
+            className="inline-flex items-center justify-center rounded-lg border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors whitespace-nowrap shrink-0"
+          >
+            Open Settings
+          </Link>
+        </div>
+      )}
 
       {/* Five-Pillar Progress Rings */}
       <PillarRings pillars={pillars} overallScore={overallScore} />
@@ -182,7 +202,7 @@ export function DashboardPage() {
                     >
                       {task.title}
                     </span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500 capitalize shrink-0">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 capitalize shrink-0">
                       {task.priority}
                     </span>
                   </li>
@@ -210,13 +230,19 @@ export function DashboardPage() {
           </div>
 
           {todayHabits.length === 0 ? (
-            <div className="py-8 text-center border-t border-slate-100 dark:border-slate-800">
+            <div className="py-8 text-center border-t border-slate-100 dark:border-slate-800 space-y-2">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 No habits scheduled for today
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Create daily or weekday habits in Discipline to track streaks here.
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Create daily or weekday habits in Discipline to build streaks here.
               </p>
+              <Link
+                to="/discipline?tab=habits"
+                className="inline-block text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Create a habit
+              </Link>
             </div>
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
@@ -298,13 +324,19 @@ export function DashboardPage() {
           </div>
 
           {upcomingGoals.length === 0 ? (
-            <div className="py-8 text-center border-t border-slate-100 dark:border-slate-800">
+            <div className="py-8 text-center border-t border-slate-100 dark:border-slate-800 space-y-2">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 No upcoming active goals
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Set a target date and milestones in Discipline to see your next 3 goals here.
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Set a target date and milestones in Discipline to track your next 3 goals here.
               </p>
+              <Link
+                to="/discipline?tab=goals"
+                className="inline-block text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Create a goal
+              </Link>
             </div>
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">

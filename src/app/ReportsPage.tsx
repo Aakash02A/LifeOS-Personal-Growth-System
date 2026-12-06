@@ -22,6 +22,7 @@ import {
 import type { PillarId } from '../dashboard/services/scores';
 import { getLocalDateString } from '../utils/date';
 import { formatCurrencyCents } from '../utils/format';
+import { handleTabListKeyDown } from '../utils/keyboard';
 import { FormulaPanel } from './reports/FormulaPanel';
 import { HabitHeatmapGrid } from './reports/HabitHeatmapGrid';
 import {
@@ -180,13 +181,20 @@ export function ReportsPage() {
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.key;
+            const reportTabs = [
+              { key: 'weekly' },
+              { key: 'monthly' },
+              { key: 'habits' },
+            ] as const;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(tab.key)}
+                onKeyDown={(e) => handleTabListKeyDown(e, reportTabs, tab.key, setActiveTab)}
                 className={`min-h-[40px] px-4 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'

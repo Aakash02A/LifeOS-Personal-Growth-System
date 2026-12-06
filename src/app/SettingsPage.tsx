@@ -1,17 +1,21 @@
 import {
   AlertCircle,
   Check,
+  Database,
   Download,
   HardDrive,
   Lock,
   Plus,
+  RotateCcw,
   ShieldAlert,
+  Smartphone,
   Trash2,
   Upload,
   Wallet,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import type { ImportMode, ImportPreview } from '../types/storage';
 import { getLocalDateString } from '../utils/date';
 import {
@@ -28,10 +32,13 @@ export function SettingsPage() {
     settings,
     usage,
     hasAppLock,
+    sampleDataLoaded,
     updateSettings,
     exportBackup,
     previewImport,
     applyImport,
+    loadSampleData,
+    clearSampleData,
     resetAllData,
     setAppLockPin,
     removeAppLockPin,
@@ -62,6 +69,7 @@ export function SettingsPage() {
 
   const [resetInput, setResetInput] = useState('');
   const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [sampleMessage, setSampleMessage] = useState<string | null>(null);
 
   const [currentPinInput, setCurrentPinInput] = useState('');
   const [newPinInput, setNewPinInput] = useState('');
@@ -176,6 +184,18 @@ export function SettingsPage() {
     }
   };
 
+  const handleLoadSampleData = () => {
+    const result = loadSampleData();
+    setSampleMessage(
+      `Loaded ${result.recordsCreated.toLocaleString()} sample records spanning 1 year across all five pillars.`,
+    );
+  };
+
+  const handleClearSampleData = () => {
+    clearSampleData();
+    setSampleMessage('Cleared generated sample data while keeping your own records.');
+  };
+
   const handleResetAll = (event: FormEvent) => {
     event.preventDefault();
     if (resetInput !== 'RESET') return;
@@ -184,6 +204,7 @@ export function SettingsPage() {
     setImportPreview(null);
     setImportSuccess(null);
     setImportError(null);
+    setSampleMessage(null);
     setResetMessage('All LifeOS local data has been reset to defaults.');
   };
 
@@ -398,6 +419,25 @@ export function SettingsPage() {
               })}
             </div>
           </div>
+        </div>
+
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <span className="text-sm font-medium text-slate-700 dark:text-slate-300 block">
+              Welcome Walkthrough
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 block">
+              Re-open the 3-step profile, targets, and local backup introduction.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => updateSettings({ onboardingCompleted: false })}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Replay Welcome Setup
+          </button>
         </div>
       </div>
 
@@ -1002,6 +1042,66 @@ export function SettingsPage() {
         )}
       </div>
 
+      {/* Offline App (PWA) */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3">
+        <div className="flex items-center gap-2.5">
+          <Smartphone className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Offline App Installation
+          </h2>
+        </div>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Install LifeOS Local Edition on your desktop or mobile home screen to launch directly and work offline.
+        </p>
+        <PWAInstallButton variant="card" />
+      </div>
+
+      {/* Sample Data (1-Year Benchmark) */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <Database className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Sample Data (1-Year Testing)
+            </h2>
+          </div>
+          <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
+            {sampleDataLoaded ? 'Sample records present' : 'No sample records loaded'}
+          </span>
+        </div>
+
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Populate 365 days of realistic sample logs across all five pillars to preview charts, heat maps, and performance. Clearing sample data preserves records you added manually.
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleLoadSampleData}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+          >
+            <Database className="h-4 w-4" aria-hidden="true" />
+            Load Sample Data
+          </button>
+
+          <button
+            type="button"
+            onClick={handleClearSampleData}
+            disabled={!sampleDataLoaded}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Clear Sample Data
+          </button>
+        </div>
+
+        {sampleMessage && (
+          <p role="status" aria-live="polite" className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            {sampleMessage}
+          </p>
+        )}
+      </div>
+
       {/* Danger Zone: Reset All Data */}
       <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-900 p-6 space-y-4">
         <div className="space-y-1">
@@ -1040,7 +1140,7 @@ export function SettingsPage() {
         </form>
 
         {resetMessage && (
-          <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          <p role="status" aria-live="polite" className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
             {resetMessage}
           </p>
         )}

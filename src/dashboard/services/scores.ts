@@ -258,6 +258,84 @@ export function computeWeeklyPerformance(
   moneyInputs?: MoneyScoreInputs,
 ): DailyPerformancePoint[] {
   const refObj = parseISO(referenceDate);
+  const windowDates: LocalDateString[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    windowDates.push(format(subDays(refObj, offset), 'yyyy-MM-dd'));
+  }
+  const rangeStart = windowDates[0];
+  const rangeEnd = windowDates[windowDates.length - 1];
+  const startMonthPrefix = `${rangeStart.slice(0, 7)}-`;
+  const endMonthPrefix = `${rangeEnd.slice(0, 7)}-`;
+
+  const scopedTasks = tasks.filter(
+    (t) => t.dueDate !== null && t.dueDate >= rangeStart && t.dueDate <= rangeEnd,
+  );
+  const scopedHabitLogs = habitLogs.filter(
+    (l) => l.completed && l.date >= rangeStart && l.date <= rangeEnd,
+  );
+
+  const scopedHealthInputs: HealthScoreInputs | undefined = healthInputs
+    ? {
+        ...healthInputs,
+        workouts: healthInputs.workouts.filter(
+          (w) => w.date >= rangeStart && w.date <= rangeEnd,
+        ),
+        meals: healthInputs.meals.filter(
+          (m) => m.date >= rangeStart && m.date <= rangeEnd,
+        ),
+        waterLogs: healthInputs.waterLogs.filter(
+          (w) => w.date >= rangeStart && w.date <= rangeEnd,
+        ),
+        sleepLogs: healthInputs.sleepLogs.filter(
+          (s) => s.date >= rangeStart && s.date <= rangeEnd,
+        ),
+      }
+    : undefined;
+
+  const scopedMindInputs: MindScoreInputs | undefined = mindInputs
+    ? {
+        ...mindInputs,
+        moodLogs: mindInputs.moodLogs.filter(
+          (m) => m.date >= rangeStart && m.date <= rangeEnd,
+        ),
+        journalEntries: mindInputs.journalEntries.filter(
+          (j) => j.date >= rangeStart && j.date <= rangeEnd,
+        ),
+        meditations: mindInputs.meditations.filter(
+          (m) => m.date >= rangeStart && m.date <= rangeEnd,
+        ),
+      }
+    : undefined;
+
+  const scopedLearnInputs: LearnScoreInputs | undefined = learnInputs
+    ? {
+        ...learnInputs,
+        studySessions: learnInputs.studySessions.filter(
+          (s) => s.date >= rangeStart && s.date <= rangeEnd,
+        ),
+        readingItems: learnInputs.readingItems.filter(
+          (r) =>
+            (r.finishedDate !== null &&
+              r.finishedDate >= rangeStart &&
+              r.finishedDate <= rangeEnd) ||
+            r.readDates.some((d) => d >= rangeStart && d <= rangeEnd),
+        ),
+      }
+    : undefined;
+
+  const scopedMoneyInputs: MoneyScoreInputs | undefined = moneyInputs
+    ? {
+        budgets: moneyInputs.budgets.filter(
+          (b) => b.month === rangeStart.slice(0, 7) || b.month === rangeEnd.slice(0, 7),
+        ),
+        transactions: moneyInputs.transactions.filter(
+          (t) =>
+            t.date <= rangeEnd &&
+            (t.date.startsWith(startMonthPrefix) || t.date.startsWith(endMonthPrefix)),
+        ),
+      }
+    : undefined;
+
   const points: DailyPerformancePoint[] = [];
 
   for (let offset = 6; offset >= 0; offset -= 1) {
@@ -265,13 +343,13 @@ export function computeWeeklyPerformance(
     const dayStr = format(dayObj, 'yyyy-MM-dd');
     const pillars = computePillarScores({
       date: dayStr,
-      tasks,
+      tasks: scopedTasks,
       habits,
-      habitLogs,
-      healthInputs,
-      mindInputs,
-      learnInputs,
-      moneyInputs,
+      habitLogs: scopedHabitLogs,
+      healthInputs: scopedHealthInputs,
+      mindInputs: scopedMindInputs,
+      learnInputs: scopedLearnInputs,
+      moneyInputs: scopedMoneyInputs,
     });
     const overallScore = computeOverallScore(pillars);
     const disciplinePillar = pillars.find((p) => p.id === 'discipline');
