@@ -1,6 +1,6 @@
-import { Pencil, Plus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import type { WeekStartDay } from '../../../types/common';
+import { BarChart3, Pencil, Plus } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { LocalDateString, WeekStartDay } from '../../../types/common';
 import {
   getWeekStartDate,
   type UpsertWeeklyReviewInput,
@@ -8,9 +8,20 @@ import {
 import type { PillarRatings, WeeklyReview } from '../types';
 import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 
+interface WeeklyReviewPrefillData {
+  weekStartDate: LocalDateString;
+  wins: string;
+  lessons: string;
+  changes: string;
+  ratings: PillarRatings;
+}
+
 interface ReviewsTabProps {
   reviews: WeeklyReview[];
   weekStartDay: WeekStartDay;
+  initialWeekStartDate?: LocalDateString | null;
+  autoPrefill?: boolean;
+  onBuildWeekPrefill?: (weekStartDate: LocalDateString) => WeeklyReviewPrefillData;
   onUpsertReview: (input: UpsertWeeklyReviewInput) => void;
   onDeleteReview: (reviewId: string) => void;
 }
@@ -34,10 +45,13 @@ const DEFAULT_RATINGS: PillarRatings = {
 export function ReviewsTab({
   reviews,
   weekStartDay,
+  initialWeekStartDate,
+  autoPrefill = false,
+  onBuildWeekPrefill,
   onUpsertReview,
   onDeleteReview,
 }: ReviewsTabProps) {
-  const defaultWeek = getWeekStartDate(new Date(), weekStartDay);
+  const defaultWeek = initialWeekStartDate ?? getWeekStartDate(new Date(), weekStartDay);
 
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [weekStartDate, setWeekStartDate] = useState(defaultWeek);
@@ -47,6 +61,29 @@ export function ReviewsTab({
   const [ratings, setRatings] = useState<PillarRatings>(DEFAULT_RATINGS);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const autoAppliedRef = useRef(false);
+
+  const applyWeekPrefill = (targetWeek: LocalDateString) => {
+    if (!onBuildWeekPrefill) return;
+    const prefill = onBuildWeekPrefill(targetWeek);
+    setEditingId(undefined);
+    setWeekStartDate(prefill.weekStartDate);
+    setWins(prefill.wins);
+    setLessons(prefill.lessons);
+    setChanges(prefill.changes);
+    setRatings(prefill.ratings);
+    setFormError(null);
+    setSavedNotice(
+      `Prefilled with stats for week of ${prefill.weekStartDate}. Edit any field before saving.`,
+    );
+  };
+
+  useEffect(() => {
+    if (autoPrefill && !autoAppliedRef.current && onBuildWeekPrefill) {
+      autoAppliedRef.current = true;
+      applyWeekPrefill(defaultWeek);
+    }
+  }, [autoPrefill, defaultWeek, onBuildWeekPrefill]);
 
   const resetForm = () => {
     setEditingId(undefined);
@@ -117,20 +154,33 @@ export function ReviewsTab({
           )}
         </div>
 
-        <div className="max-w-xs">
-          <label
-            htmlFor="review-week-start"
-            className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
-          >
-            Week Starting
-          </label>
-          <input
-            id="review-week-start"
-            type="date"
-            value={weekStartDate}
-            onChange={(e) => setWeekStartDate(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="max-w-xs flex-1">
+            <label
+              htmlFor="review-week-start"
+              className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+            >
+              Week Starting
+            </label>
+            <input
+              id="review-week-start"
+              type="date"
+              value={weekStartDate}
+              onChange={(e) => setWeekStartDate(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {onBuildWeekPrefill && (
+            <button
+              type="button"
+              onClick={() => applyWeekPrefill(weekStartDate)}
+              className="min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap self-start sm:self-auto"
+            >
+              <BarChart3 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              Prefill from week stats
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

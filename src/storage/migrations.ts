@@ -115,6 +115,26 @@ export const migrations: StorageMigration[] = [
       }
     },
   },
+  {
+    version: 6,
+    description: 'Add daily meditation-minutes target to user settings',
+    migrate: (client) => {
+      if (client.hasKey(STORAGE_KEYS.SETTINGS)) {
+        const result = client.readResult(
+          STORAGE_KEYS.SETTINGS,
+          settingsSchema,
+          createDefaultSettings(),
+        );
+        if (!result.corrupted) {
+          client.set(STORAGE_KEYS.SETTINGS, settingsSchema, {
+            ...result.data,
+            dailyMeditationTargetMinutes: result.data.dailyMeditationTargetMinutes ?? 5,
+            updatedAt: getIsoTimestamp(),
+          });
+        }
+      }
+    },
+  },
 ];
 
 export interface MigrationRunResult {

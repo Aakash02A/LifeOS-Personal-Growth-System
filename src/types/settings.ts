@@ -8,6 +8,7 @@ export interface UserSettings extends BaseRecord {
   dailyCalorieTarget: number;
   dailyWaterTargetMl: number;
   dailySleepTargetHours: number;
+  dailyMeditationTargetMinutes: number;
   dailyStudyTargetMinutes: number;
   defaultCurrency: CurrencyCode;
   financeCategories: string[];
@@ -24,6 +25,7 @@ export type SettingsUpdateInput = Partial<
     | 'dailyCalorieTarget'
     | 'dailyWaterTargetMl'
     | 'dailySleepTargetHours'
+    | 'dailyMeditationTargetMinutes'
     | 'dailyStudyTargetMinutes'
     | 'defaultCurrency'
     | 'financeCategories'

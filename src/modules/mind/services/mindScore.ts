@@ -14,13 +14,14 @@ export interface MindScoreInputs {
   moodLogs: MoodLog[];
   journalEntries: JournalEntry[];
   meditations: MeditationSession[];
+  dailyMeditationTargetMinutes?: number;
 }
 
 /**
  * Computes the Mental Health score (0-100) for a given local date from:
  * 1) mood logged
  * 2) journal written
- * 3) meditation done
+ * 3) meditation target met (defaults to at least 1 minute when target omitted)
  */
 export function computeMentalHealthScore(
   date: LocalDateString,
@@ -28,7 +29,12 @@ export function computeMentalHealthScore(
 ): MindScoreBreakdown {
   const moodLogged = inputs.moodLogs.some((m) => m.date === date);
   const journalWritten = inputs.journalEntries.some((j) => j.date === date);
-  const meditationDone = inputs.meditations.some((m) => m.date === date);
+
+  const meditationMinutes = inputs.meditations
+    .filter((m) => m.date === date)
+    .reduce((sum, s) => sum + s.durationMinutes, 0);
+  const targetMinutes = Math.max(1, inputs.dailyMeditationTargetMinutes ?? 1);
+  const meditationDone = meditationMinutes >= targetMinutes;
 
   const metCount =
     Number(moodLogged) + Number(journalWritten) + Number(meditationDone);

@@ -63,6 +63,7 @@ export const settingsSchema = baseRecordSchema.extend({
   dailyCalorieTarget: z.number().int().min(500).max(10000).default(2200),
   dailyWaterTargetMl: z.number().int().min(250).max(10000).default(2500),
   dailySleepTargetHours: z.number().min(3).max(16).default(8),
+  dailyMeditationTargetMinutes: z.number().int().min(1).max(180).default(5),
   dailyStudyTargetMinutes: z.number().int().min(5).max(720).default(30),
   defaultCurrency: z.enum(SUPPORTED_CURRENCIES).default('USD'),
   financeCategories: z
@@ -99,6 +100,7 @@ export function createDefaultSettings(): UserSettings {
     dailyCalorieTarget: 2200,
     dailyWaterTargetMl: 2500,
     dailySleepTargetHours: 8,
+    dailyMeditationTargetMinutes: 5,
     dailyStudyTargetMinutes: 30,
     defaultCurrency: 'USD',
     financeCategories: [...DEFAULT_FINANCE_CATEGORIES],

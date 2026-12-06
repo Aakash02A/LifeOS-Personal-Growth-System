@@ -8,7 +8,7 @@ export function Sidebar() {
   const isDark = settings.theme === 'dark';
 
   return (
-    <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 print:hidden border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
       <div className="px-5 py-5 border-b border-slate-200 dark:border-slate-800">
         <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap block">
           LifeOS

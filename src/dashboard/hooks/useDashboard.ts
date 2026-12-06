@@ -130,8 +130,9 @@ export function useDashboard() {
       moodLogs,
       journalEntries,
       meditations,
+      dailyMeditationTargetMinutes: settings.dailyMeditationTargetMinutes,
     }),
-    [moodLogs, journalEntries, meditations],
+    [moodLogs, journalEntries, meditations, settings.dailyMeditationTargetMinutes],
   );
 
   const learnInputs = useMemo(

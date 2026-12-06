@@ -84,6 +84,16 @@ describe('mindScore & pin utilities', () => {
         meditations,
       }).score,
     ).toBe(100);
+
+    // Respects explicit dailyMeditationTargetMinutes from settings
+    expect(
+      computeMentalHealthScore('2026-12-06', {
+        moodLogs,
+        journalEntries,
+        meditations,
+        dailyMeditationTargetMinutes: 15,
+      }).meditationDone,
+    ).toBe(false);
   });
 
   it('builds 12-week calendar heatmap and 30-day mood trend series', () => {

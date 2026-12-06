@@ -44,6 +44,9 @@ export function SettingsPage() {
   const [calorieTarget, setCalorieTarget] = useState(String(settings.dailyCalorieTarget));
   const [waterTarget, setWaterTarget] = useState(String(settings.dailyWaterTargetMl));
   const [sleepTarget, setSleepTarget] = useState(String(settings.dailySleepTargetHours));
+  const [meditationTarget, setMeditationTarget] = useState(
+    String(settings.dailyMeditationTargetMinutes),
+  );
   const [studyTarget, setStudyTarget] = useState(String(settings.dailyStudyTargetMinutes));
   const [targetsError, setTargetsError] = useState<string | null>(null);
   const [targetsSaved, setTargetsSaved] = useState(false);
@@ -71,12 +74,14 @@ export function SettingsPage() {
     setCalorieTarget(String(settings.dailyCalorieTarget));
     setWaterTarget(String(settings.dailyWaterTargetMl));
     setSleepTarget(String(settings.dailySleepTargetHours));
+    setMeditationTarget(String(settings.dailyMeditationTargetMinutes));
     setStudyTarget(String(settings.dailyStudyTargetMinutes));
   }, [
     settings.profileName,
     settings.dailyCalorieTarget,
     settings.dailyWaterTargetMl,
     settings.dailySleepTargetHours,
+    settings.dailyMeditationTargetMinutes,
     settings.dailyStudyTargetMinutes,
   ]);
 
@@ -94,6 +99,7 @@ export function SettingsPage() {
     const calories = Math.round(Number(calorieTarget));
     const water = Math.round(Number(waterTarget));
     const sleep = Number(sleepTarget);
+    const meditation = Math.round(Number(meditationTarget));
     const study = Math.round(Number(studyTarget));
 
     if (!Number.isFinite(calories) || calories < 500 || calories > 10000) {
@@ -108,6 +114,10 @@ export function SettingsPage() {
       setTargetsError('Sleep target must be between 3 and 16 hours.');
       return;
     }
+    if (!Number.isFinite(meditation) || meditation < 1 || meditation > 180) {
+      setTargetsError('Daily meditation target must be between 1 and 180 minutes.');
+      return;
+    }
     if (!Number.isFinite(study) || study < 5 || study > 720) {
       setTargetsError('Daily study target must be between 5 and 720 minutes.');
       return;
@@ -118,6 +128,7 @@ export function SettingsPage() {
       dailyCalorieTarget: calories,
       dailyWaterTargetMl: water,
       dailySleepTargetHours: Number(sleep.toFixed(1)),
+      dailyMeditationTargetMinutes: meditation,
       dailyStudyTargetMinutes: study,
     });
     setTargetsSaved(true);
@@ -390,21 +401,21 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {/* Daily Health & Learning Targets */}
+      {/* Daily Pillar & Health Targets */}
       <form
         onSubmit={handleSaveTargets}
         className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5"
       >
         <div className="space-y-1">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Daily Health & Learning Targets
+            Daily Pillar &amp; Health Targets
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Used for nutrition progress, hydration rings, sleep charts, study goals, and your Physical Health and Knowledge pillar scores.
+            Used for nutrition progress, hydration rings, sleep charts, meditation check-ins, study goals, and your daily pillar scores.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div>
             <label
               htmlFor="target-calories"
@@ -465,6 +476,28 @@ export function SettingsPage() {
               value={sleepTarget}
               onChange={(e) => {
                 setSleepTarget(e.target.value);
+                if (targetsError) setTargetsError(null);
+              }}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="target-meditation"
+              className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+            >
+              Daily Meditation (min)
+            </label>
+            <input
+              id="target-meditation"
+              type="number"
+              min={1}
+              max={180}
+              step={1}
+              value={meditationTarget}
+              onChange={(e) => {
+                setMeditationTarget(e.target.value);
                 if (targetsError) setTargetsError(null);
               }}
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"

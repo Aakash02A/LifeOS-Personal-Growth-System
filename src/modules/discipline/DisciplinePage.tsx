@@ -1,4 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  buildWeeklyReviewPrefill,
+  computeWeeklyReport,
+} from '../../app/reports/reportsService';
+import { useReports } from '../../app/reports/useReports';
+import type { LocalDateString } from '../../types/common';
+import { getLocalDateString } from '../../utils/date';
 import { GoalsTab } from './components/GoalsTab';
 import { HabitsTab } from './components/HabitsTab';
 import { ReviewsTab } from './components/ReviewsTab';
@@ -17,7 +25,47 @@ const TABS: Array<{ key: DisciplineTab; label: string }> = [
 ];
 
 export function DisciplinePage() {
-  const [activeTab, setActiveTab] = useState<DisciplineTab>('tasks');
+  const [searchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab');
+  const initialTab: DisciplineTab =
+    initialTabParam === 'habits' ||
+    initialTabParam === 'routines' ||
+    initialTabParam === 'goals' ||
+    initialTabParam === 'reviews'
+      ? initialTabParam
+      : 'tasks';
+
+  const weekParam = searchParams.get('week');
+  const prefillWeekParam =
+    weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam) ? weekParam : null;
+  const shouldAutoPrefill = searchParams.get('prefill') === '1';
+
+  const [activeTab, setActiveTab] = useState<DisciplineTab>(initialTab);
+  const { reportData } = useReports();
+
+  useEffect(() => {
+    if (
+      initialTabParam === 'tasks' ||
+      initialTabParam === 'habits' ||
+      initialTabParam === 'routines' ||
+      initialTabParam === 'goals' ||
+      initialTabParam === 'reviews'
+    ) {
+      setActiveTab(initialTabParam);
+    }
+  }, [initialTabParam]);
+
+  const buildPrefillForWeek = useCallback(
+    (weekStartDate: LocalDateString) => {
+      const weekly = computeWeeklyReport(
+        weekStartDate,
+        reportData,
+        getLocalDateString(),
+      );
+      return buildWeeklyReviewPrefill(weekly, reportData.settings.defaultCurrency);
+    },
+    [reportData],
+  );
   const {
     weekStartDay,
     tasks,
@@ -135,6 +183,9 @@ export function DisciplinePage() {
         <ReviewsTab
           reviews={weeklyReviews}
           weekStartDay={weekStartDay}
+          initialWeekStartDate={prefillWeekParam}
+          autoPrefill={shouldAutoPrefill}
+          onBuildWeekPrefill={buildPrefillForWeek}
           onUpsertReview={upsertWeeklyReview}
           onDeleteReview={deleteWeeklyReview}
         />
