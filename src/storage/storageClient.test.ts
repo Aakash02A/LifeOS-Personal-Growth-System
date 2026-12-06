@@ -237,4 +237,43 @@ describe('storageClient & storage module', () => {
     expect(usage.percentUsed).toBeGreaterThan(0);
     expect(usage.keys.some((k) => k.key === STORAGE_KEYS.META)).toBe(true);
   });
+
+  it('rejects collection items that fail strict collection schema during preview and merge import', () => {
+    const backend = createMemoryStorageBackend();
+    const client = createStorageClient(backend);
+    runMigrations(client);
+
+    const invalidHabit = {
+      id: generateId(),
+      // missing required habit fields (name, frequencyType, etc.)
+      createdAt: '2026-12-06T10:00:00.000Z',
+      updatedAt: '2026-12-06T10:00:00.000Z',
+    };
+
+    const badPayload = JSON.stringify({
+      app: 'LifeOS Local Edition',
+      schemaVersion: 7,
+      exportedAt: '2026-12-06T10:00:00.000Z',
+      data: {
+        [STORAGE_KEYS.HABITS]: [invalidHabit],
+      },
+    });
+
+    const preview = previewImportText(badPayload, client);
+    expect(preview.warnings.length).toBeGreaterThan(0);
+    expect(preview.summaries.find((s) => s.key === STORAGE_KEYS.HABITS)?.valid).toBe(false);
+    expect(preview.validData[STORAGE_KEYS.HABITS]).toBeUndefined();
+
+    // Even if validData is bypassed, applyImport enforces the strict collection schema on merge
+    expect(() =>
+      applyImport(
+        {
+          ...preview,
+          validData: { [STORAGE_KEYS.HABITS]: [invalidHabit] },
+        },
+        'merge',
+        client,
+      ),
+    ).toThrow(StorageValidationError);
+  });
 });

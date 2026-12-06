@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Goal, Habit, HabitLog, Task } from '../../modules/discipline/types';
 import {
+  computeDashboardQuickLogTotals,
   computeDisciplineScore,
   computeOverallScore,
   computePillarScores,
   computeWeeklyPerformance,
   getGreetingForHour,
+  getScheduledHabitsWithStreaks,
+  getTodayTasksSorted,
   getUpcomingGoals,
+  hasAnyWorkspaceData,
   isBackupReminderDue,
 } from './scores';
 
@@ -358,5 +362,76 @@ describe('dashboard scores service', () => {
     expect(isBackupReminderDue('2026-12-05T12:00:00.000Z', TS, true, ref)).toBe(true);
     expect(isBackupReminderDue(null, '2026-12-01T12:00:00.000Z', false, ref)).toBe(false);
     expect(isBackupReminderDue(null, '2026-12-01T12:00:00.000Z', true, ref)).toBe(true);
+  });
+
+  it('sorts today tasks by status/priority, groups scheduled habit streaks, and summarizes quick logs & workspace data', () => {
+    const tasks: Task[] = [
+      makeTask({ id: '1', title: 'Done high', priority: 'high', status: 'done', dueDate: '2026-12-06' }),
+      makeTask({ id: '2', title: 'Todo low', priority: 'low', status: 'todo', dueDate: '2026-12-06' }),
+      makeTask({ id: '3', title: 'Todo high', priority: 'high', status: 'todo', dueDate: '2026-12-06' }),
+      makeTask({ id: '4', title: 'Tomorrow', priority: 'high', status: 'todo', dueDate: '2026-12-07' }),
+    ];
+    expect(getTodayTasksSorted(tasks, '2026-12-06').map((t) => t.id)).toEqual(['3', '2', '1']);
+
+    const habitDaily = makeHabit({ id: 'h1', frequencyType: 'daily' });
+    const habitMonOnly = makeHabit({ id: 'h2', frequencyType: 'specific_weekdays', weekdays: [1] });
+    const logs: HabitLog[] = [
+      { id: 'l1', habitId: 'h1', date: '2026-12-05', completed: true, createdAt: TS, updatedAt: TS },
+      { id: 'l2', habitId: 'h1', date: '2026-12-06', completed: true, createdAt: TS, updatedAt: TS },
+    ];
+    const scheduled = getScheduledHabitsWithStreaks([habitDaily, habitMonOnly], logs, '2026-12-06', 'monday');
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0].habit.id).toBe('h1');
+    expect(scheduled[0].streak.current).toBe(2);
+
+    const totals = computeDashboardQuickLogTotals('2026-12-06', {
+      waterLogs: [
+        { id: 'w1', date: '2026-12-06', amountMl: 300, createdAt: TS, updatedAt: TS },
+        { id: 'w2', date: '2026-12-06', amountMl: 500, createdAt: TS, updatedAt: TS },
+        { id: 'w3', date: '2026-12-05', amountMl: 1000, createdAt: TS, updatedAt: TS },
+      ],
+      moodLogs: [
+        { id: 'm1', date: '2026-12-06', score: 4, tags: ['calm'], note: '', createdAt: TS, updatedAt: TS },
+      ],
+      meditations: [
+        { id: 'md1', date: '2026-12-06', durationMinutes: 10, mode: 'timer', notes: '', createdAt: TS, updatedAt: TS },
+        { id: 'md2', date: '2026-12-06', durationMinutes: 5, mode: 'manual', notes: '', createdAt: TS, updatedAt: TS },
+      ],
+      transactions: [
+        { id: 'tx1', type: 'expense', amountCents: 1200, category: 'Food', date: '2026-12-06', note: '', createdAt: TS, updatedAt: TS },
+        { id: 'tx2', type: 'income', amountCents: 50000, category: 'Salary', date: '2026-12-06', note: '', createdAt: TS, updatedAt: TS },
+      ],
+    });
+    expect(totals.todayWaterMl).toBe(800);
+    expect(totals.todayMood?.score).toBe(4);
+    expect(totals.todayMeditationMinutes).toBe(15);
+    expect(totals.todayExpenseCents).toBe(1200);
+
+    const emptyWorkspace = {
+      tasksCount: 0,
+      habitsCount: 0,
+      goalsCount: 0,
+      weeklyReviewsCount: 0,
+      hasRoutineItems: false,
+      workoutsCount: 0,
+      mealsCount: 0,
+      waterLogsCount: 0,
+      sleepLogsCount: 0,
+      bodyMetricsCount: 0,
+      moodLogsCount: 0,
+      journalEntriesCount: 0,
+      meditationsCount: 0,
+      hasStressCompletions: false,
+      learningGoalsCount: 0,
+      skillsCount: 0,
+      coursesCount: 0,
+      readingItemsCount: 0,
+      studySessionsCount: 0,
+      transactionsCount: 0,
+      budgetsCount: 0,
+      savingsGoalsCount: 0,
+    };
+    expect(hasAnyWorkspaceData(emptyWorkspace)).toBe(false);
+    expect(hasAnyWorkspaceData({ ...emptyWorkspace, workoutsCount: 1 })).toBe(true);
   });
 });

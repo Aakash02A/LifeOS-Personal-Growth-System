@@ -2,6 +2,7 @@ import { Plus, Utensils } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 import { getLocalDateString } from '../../../utils/date';
+import { computeDailyNutritionSummary } from '../services/healthScore';
 import type { CreateMealInput } from '../services/healthService';
 import type { MealEntry, MealType } from '../types';
 
@@ -34,28 +35,18 @@ export function FoodTab({
   const [fatG, setFatG] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const dayMeals = useMemo(
-    () => meals.filter((m) => m.date === selectedDate),
-    [meals, selectedDate],
+  const {
+    dayMeals,
+    calories: totalCalories,
+    protein: totalProtein,
+    carbs: totalCarbs,
+    fat: totalFat,
+    progressPct,
+    diff,
+  } = useMemo(
+    () => computeDailyNutritionSummary(meals, selectedDate, calorieTarget),
+    [meals, selectedDate, calorieTarget],
   );
-
-  const totals = useMemo(() => {
-    return dayMeals.reduce(
-      (acc, meal) => ({
-        calories: acc.calories + meal.calories,
-        protein: acc.protein + (meal.proteinG ?? 0),
-        carbs: acc.carbs + (meal.carbsG ?? 0),
-        fat: acc.fat + (meal.fatG ?? 0),
-      }),
-      { calories: 0, protein: 0, carbs: 0, fat: 0 },
-    );
-  }, [dayMeals]);
-
-  const progressPct = Math.min(
-    100,
-    Math.round((totals.calories / Math.max(1, calorieTarget)) * 100),
-  );
-  const diff = calorieTarget - totals.calories;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -132,7 +123,7 @@ export function FoodTab({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-              {totals.calories.toLocaleString()} kcal
+              {totalCalories.toLocaleString()} kcal
             </span>
             <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
               Target: {calorieTarget.toLocaleString()} kcal ({progressPct}%)
@@ -148,7 +139,7 @@ export function FoodTab({
           >
             <div
               className={`h-full transition-all duration-200 ${
-                totals.calories > calorieTarget ? 'bg-amber-500' : 'bg-blue-600'
+                totalCalories > calorieTarget ? 'bg-amber-500' : 'bg-blue-600'
               }`}
               style={{ width: `${progressPct}%` }}
             />
@@ -159,19 +150,19 @@ export function FoodTab({
           <div>
             <span className="text-slate-500 dark:text-slate-400 block">Protein</span>
             <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {totals.protein.toFixed(0)} g
+              {totalProtein.toFixed(0)} g
             </span>
           </div>
           <div>
             <span className="text-slate-500 dark:text-slate-400 block">Carbs</span>
             <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {totals.carbs.toFixed(0)} g
+              {totalCarbs.toFixed(0)} g
             </span>
           </div>
           <div>
             <span className="text-slate-500 dark:text-slate-400 block">Fat</span>
             <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {totals.fat.toFixed(0)} g
+              {totalFat.toFixed(0)} g
             </span>
           </div>
         </div>

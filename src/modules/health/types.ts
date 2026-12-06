@@ -2,7 +2,7 @@ import type { BaseRecord, LocalDateString } from '../../types/common';
 
 export type WorkoutType = 'strength' | 'cardio' | 'mobility' | 'sport' | 'other';
 
-export interface WorkoutExercise {
+interface WorkoutExercise {
   id: string;
   name: string;
   sets: number;

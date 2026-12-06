@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { baseRecordSchema, localDateSchema, uuidSchema } from '../../storage/baseSchemas';
 
-export const workoutTypeSchema = z.enum([
+const workoutTypeSchema = z.enum([
   'strength',
   'cardio',
   'mobility',
@@ -9,7 +9,7 @@ export const workoutTypeSchema = z.enum([
   'other',
 ]);
 
-export const workoutExerciseSchema = z.object({
+const workoutExerciseSchema = z.object({
   id: uuidSchema,
   name: z.string().trim().min(1, 'Exercise name is required').max(100),
   sets: z.number().int().min(1).max(100),
@@ -17,7 +17,7 @@ export const workoutExerciseSchema = z.object({
   weightKg: z.number().min(0).max(1000),
 });
 
-export const workoutSchema = baseRecordSchema.extend({
+const workoutSchema = baseRecordSchema.extend({
   date: localDateSchema,
   type: workoutTypeSchema,
   durationMinutes: z.number().int().min(1).max(600),
@@ -27,9 +27,9 @@ export const workoutSchema = baseRecordSchema.extend({
 
 export const workoutsArraySchema = z.array(workoutSchema);
 
-export const mealTypeSchema = z.enum(['breakfast', 'lunch', 'dinner', 'snack']);
+const mealTypeSchema = z.enum(['breakfast', 'lunch', 'dinner', 'snack']);
 
-export const mealEntrySchema = baseRecordSchema.extend({
+const mealEntrySchema = baseRecordSchema.extend({
   date: localDateSchema,
   name: z.string().trim().min(1, 'Meal name is required').max(140),
   mealType: mealTypeSchema,
@@ -41,7 +41,7 @@ export const mealEntrySchema = baseRecordSchema.extend({
 
 export const mealsArraySchema = z.array(mealEntrySchema);
 
-export const waterLogSchema = baseRecordSchema.extend({
+const waterLogSchema = baseRecordSchema.extend({
   date: localDateSchema,
   amountMl: z.number().int().min(1).max(10000),
 });
@@ -52,7 +52,7 @@ const timeStringSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:mm 24-hour time');
 
-export const sleepLogSchema = baseRecordSchema.extend({
+const sleepLogSchema = baseRecordSchema.extend({
   date: localDateSchema,
   bedtime: timeStringSchema,
   wakeTime: timeStringSchema,
@@ -62,7 +62,7 @@ export const sleepLogSchema = baseRecordSchema.extend({
 
 export const sleepLogsArraySchema = z.array(sleepLogSchema);
 
-export const bodyMetricSchema = baseRecordSchema.extend({
+const bodyMetricSchema = baseRecordSchema.extend({
   date: localDateSchema,
   weightKg: z.number().min(20).max(400),
   waistCm: z.number().min(20).max(300).nullable(),

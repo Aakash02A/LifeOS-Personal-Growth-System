@@ -12,6 +12,7 @@ import {
 import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 import type { ThemeMode } from '../../../types/common';
 import { getLocalDateString } from '../../../utils/date';
+import { computeWeightTrendSummary } from '../services/healthScore';
 import type { CreateBodyMetricInput } from '../services/healthService';
 import type { BodyMetric } from '../types';
 
@@ -36,27 +37,10 @@ export function ProgressTab({
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const chronological = useMemo(
-    () =>
-      [...bodyMetrics].sort(
-        (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
-      ),
+  const { chronological, latestWeight, weightDelta } = useMemo(
+    () => computeWeightTrendSummary(bodyMetrics),
     [bodyMetrics],
   );
-
-  const latestWeight =
-    chronological.length > 0
-      ? chronological[chronological.length - 1].weightKg
-      : null;
-  const weightDelta =
-    chronological.length >= 2
-      ? Number(
-          (
-            chronological[chronological.length - 1].weightKg -
-            chronological[0].weightKg
-          ).toFixed(1),
-        )
-      : null;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

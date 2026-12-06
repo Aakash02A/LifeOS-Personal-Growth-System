@@ -8,6 +8,7 @@ import {
   parseMajorInputToCents,
   type CurrencyCode,
 } from '../../../utils/format';
+import { filterAndSummarizeTransactions } from '../services/moneyScore';
 import type { UpsertTransactionInput } from '../services/moneyService';
 import type { Transaction, TransactionType } from '../types';
 
@@ -110,37 +111,16 @@ export function TransactionsTab({
     }
   };
 
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
-      if (filterMonth !== 'all' && !tx.date.startsWith(`${filterMonth}-`)) {
-        return false;
-      }
-      if (
-        filterCategory !== 'all' &&
-        tx.category.toLowerCase() !== filterCategory.toLowerCase()
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [transactions, filterMonth, filterCategory]);
-
-  const totals = useMemo(() => {
-    let incomeCents = 0;
-    let expenseCents = 0;
-    for (const tx of filteredTransactions) {
-      if (tx.type === 'income') {
-        incomeCents += tx.amountCents;
-      } else {
-        expenseCents += tx.amountCents;
-      }
-    }
-    return {
-      incomeCents,
-      expenseCents,
-      netCents: incomeCents - expenseCents,
-    };
-  }, [filteredTransactions]);
+  const {
+    filtered: filteredTransactions,
+    incomeCents,
+    expenseCents,
+    netCents,
+  } = useMemo(
+    () => filterAndSummarizeTransactions(transactions, filterMonth, filterCategory),
+    [transactions, filterMonth, filterCategory],
+  );
+  const totals = { incomeCents, expenseCents, netCents };
 
   return (
     <div className="space-y-6">

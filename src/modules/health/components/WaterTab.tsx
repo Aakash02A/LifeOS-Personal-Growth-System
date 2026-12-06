@@ -2,6 +2,7 @@ import { Droplets, Plus } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 import { getLocalDateString } from '../../../utils/date';
+import { computeDailyHydrationSummary } from '../services/healthScore';
 import type { WaterLog } from '../types';
 
 interface WaterTabProps {
@@ -24,20 +25,11 @@ export function WaterTab({
   const [customAmount, setCustomAmount] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const dayLogs = useMemo(
-    () => waterLogs.filter((w) => w.date === selectedDate),
-    [waterLogs, selectedDate],
+  const { dayLogs, totalMl, ratio, percent, remainingMl } = useMemo(
+    () => computeDailyHydrationSummary(waterLogs, selectedDate, waterTargetMl),
+    [waterLogs, selectedDate, waterTargetMl],
   );
-
-  const totalMl = useMemo(
-    () => dayLogs.reduce((sum, w) => sum + w.amountMl, 0),
-    [dayLogs],
-  );
-
-  const ratio = Math.min(1, totalMl / Math.max(1, waterTargetMl));
-  const percent = Math.round(ratio * 100);
   const strokeOffset = RING_CIRCUMFERENCE - ratio * RING_CIRCUMFERENCE;
-  const remainingMl = Math.max(0, waterTargetMl - totalMl);
 
   const handleCustomSubmit = (event: FormEvent) => {
     event.preventDefault();

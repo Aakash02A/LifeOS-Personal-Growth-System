@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   centsToMajorInputString,
+  formatBytes,
   formatCurrencyCents,
   parseMajorInputToCents,
 } from '../../../utils/format';
@@ -9,6 +10,7 @@ import {
   computeBudgetStatuses,
   computeFinancialScore,
   computeMonthlyFinanceReport,
+  filterAndSummarizeTransactions,
   transactionsToCsv,
 } from './moneyScore';
 
@@ -132,5 +134,22 @@ describe('moneyScore & integer minor-unit utilities', () => {
     const csv = transactionsToCsv(txs.slice(0, 3), 'USD');
     expect(csv).toContain('date,type,category,amount,amount_minor_units,currency,note');
     expect(csv).toContain('2026-12-05,expense,Food,500.00,50000,USD,"Market, fresh"');
+
+    expect(filterAndSummarizeTransactions(txs, '2026-12', 'all')).toEqual({
+      filtered: txs.slice(0, 3),
+      incomeCents: 500000,
+      expenseCents: 150000,
+      netCents: 350000,
+    });
+    expect(filterAndSummarizeTransactions(txs, 'all', 'food')).toEqual({
+      filtered: [txs[2]],
+      incomeCents: 0,
+      expenseCents: 50000,
+      netCents: -50000,
+    });
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(2048)).toBe('2.0 KB');
+    expect(formatBytes(1024 * 1024 * 1.5)).toBe('1.50 MB');
   });
 });

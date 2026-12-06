@@ -71,25 +71,25 @@ export interface AllReportData {
   settings: ReportSettingsInputs;
 }
 
-export interface DailyReportSnapshot {
+interface DailyReportSnapshot {
   date: LocalDateString;
   label: string;
   overallScore: number;
   pillarScores: Record<PillarId, number>;
 }
 
-export interface DayScoreHighlight {
+interface DayScoreHighlight {
   date: LocalDateString;
   overallScore: number;
 }
 
-export interface HabitConsistencySummary {
+interface HabitConsistencySummary {
   percent: number;
   completedCount: number;
   scheduledCount: number;
 }
 
-export interface WeeklyReportSummary {
+interface WeeklyReportSummary {
   weekStart: LocalDateString;
   weekEnd: LocalDateString;
   days: DailyReportSnapshot[];
@@ -110,13 +110,13 @@ export interface WeeklyReportSummary {
   suggestedRatings: PillarRatings;
 }
 
-export interface MonthlyMoodPoint {
+interface MonthlyMoodPoint {
   date: LocalDateString;
   label: string;
   score: number | null;
 }
 
-export interface MonthlySavingsGoalSummary {
+interface MonthlySavingsGoalSummary {
   id: string;
   title: string;
   currentCents: number;
@@ -126,7 +126,7 @@ export interface MonthlySavingsGoalSummary {
   contributedThisMonthCents: number;
 }
 
-export interface MonthlyReportSummary {
+interface MonthlyReportSummary {
   month: string;
   previousMonth: string;
   days: DailyReportSnapshot[];
@@ -173,7 +173,7 @@ export type HabitHeatmapCellStatus =
   | 'unscheduled'
   | 'future';
 
-export interface HabitHeatmapCell {
+interface HabitHeatmapCell {
   date: LocalDateString;
   scheduled: boolean;
   completed: boolean;
@@ -192,7 +192,7 @@ export interface HabitHeatmapEntry {
   consistencyPercent: number;
 }
 
-export interface PillarFormulaDescription {
+interface PillarFormulaDescription {
   id: PillarId;
   label: string;
   formula: string;
@@ -267,7 +267,7 @@ function scopeReportDataToRange(
   };
 }
 
-export function computeDailySnapshot(
+function computeDailySnapshot(
   date: LocalDateString,
   data: AllReportData,
 ): DailyReportSnapshot {
@@ -319,7 +319,7 @@ export function computeDailySnapshot(
   };
 }
 
-export function computeHabitConsistencyForRange(
+function computeHabitConsistencyForRange(
   habits: Habit[],
   habitLogs: HabitLog[],
   startDate: LocalDateString,

@@ -1,4 +1,3 @@
-import { format, parseISO, subDays } from 'date-fns';
 import { Moon, Plus } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
@@ -15,6 +14,7 @@ import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 import type { ThemeMode } from '../../../types/common';
 import { getLocalDateString } from '../../../utils/date';
 import {
+  buildSevenDaySleepSeries,
   computeSleepDurationMinutes,
   formatDurationMinutes,
 } from '../services/healthScore';
@@ -48,26 +48,10 @@ export function SleepTab({
     [bedtime, wakeTime],
   );
 
-  const chartData = useMemo(() => {
-    const refObj = parseISO(today);
-    const byDate = new Map<string, number>();
-    for (const log of sleepLogs) {
-      byDate.set(log.date, (byDate.get(log.date) ?? 0) + log.durationMinutes);
-    }
-
-    const points: Array<{ date: string; label: string; hours: number }> = [];
-    for (let offset = 6; offset >= 0; offset -= 1) {
-      const d = subDays(refObj, offset);
-      const dateStr = format(d, 'yyyy-MM-dd');
-      const mins = byDate.get(dateStr) ?? 0;
-      points.push({
-        date: dateStr,
-        label: format(d, 'EEE'),
-        hours: Number((mins / 60).toFixed(1)),
-      });
-    }
-    return points;
-  }, [sleepLogs, today]);
+  const chartData = useMemo(
+    () => buildSevenDaySleepSeries(sleepLogs, today),
+    [sleepLogs, today],
+  );
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

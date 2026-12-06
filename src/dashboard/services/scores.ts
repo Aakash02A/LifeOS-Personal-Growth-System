@@ -1,14 +1,17 @@
 import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns';
+import { computeHabitStreaks } from '../../modules/discipline/services/streaks';
 import type {
   Goal,
   Habit,
   HabitLog,
+  StreakResult,
   Task,
 } from '../../modules/discipline/types';
 import {
   computePhysicalHealthScore,
   type HealthScoreInputs,
 } from '../../modules/health/services/healthScore';
+import type { WaterLog } from '../../modules/health/types';
 import {
   computeKnowledgeScore,
   type LearnScoreInputs,
@@ -17,11 +20,13 @@ import {
   computeMentalHealthScore,
   type MindScoreInputs,
 } from '../../modules/mind/services/mindScore';
+import type { MeditationSession, MoodLog } from '../../modules/mind/types';
 import {
   computeFinancialScore,
   type MoneyScoreInputs,
 } from '../../modules/money/services/moneyScore';
-import type { LocalDateString } from '../../types/common';
+import type { Transaction } from '../../modules/money/types';
+import type { LocalDateString, WeekStartDay } from '../../types/common';
 
 export type PillarId = 'health' | 'mind' | 'learn' | 'money' | 'discipline';
 
@@ -35,7 +40,7 @@ export interface PillarScore {
   hint: string;
 }
 
-export interface ScoreInputs {
+interface ScoreInputs {
   date: LocalDateString;
   tasks: Task[];
   habits: Habit[];
@@ -58,7 +63,7 @@ export interface DailyPerformancePoint {
   disciplineScore: number;
 }
 
-export interface DisciplineScoreBreakdown {
+interface DisciplineScoreBreakdown {
   score: number;
   tasksDone: number;
   tasksTotal: number;
@@ -396,4 +401,133 @@ export function isBackupReminderDue(
     return false;
   }
   return differenceInCalendarDays(referenceDate, parseISO(settingsCreatedAt)) > 14;
+}
+
+export function getTodayTasksSorted(
+  tasks: Task[],
+  today: LocalDateString,
+): Task[] {
+  const priorityRank = { high: 0, medium: 1, low: 2 } as const;
+  return tasks
+    .filter((t) => t.dueDate === today)
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'todo' ? -1 : 1;
+      if (priorityRank[a.priority] !== priorityRank[b.priority]) {
+        return priorityRank[a.priority] - priorityRank[b.priority];
+      }
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+}
+
+export function getScheduledHabitsWithStreaks(
+  habits: Habit[],
+  habitLogs: HabitLog[],
+  today: LocalDateString,
+  weekStartDay: WeekStartDay,
+): Array<{ habit: Habit; streak: StreakResult }> {
+  const logsByHabit = new Map<string, string[]>();
+  for (const log of habitLogs) {
+    if (!log.completed) continue;
+    const arr = logsByHabit.get(log.habitId) ?? [];
+    arr.push(log.date);
+    logsByHabit.set(log.habitId, arr);
+  }
+
+  return habits
+    .filter((habit) => isHabitScheduledOnDate(habit, today))
+    .map((habit) => ({
+      habit,
+      streak: computeHabitStreaks(
+        habit,
+        logsByHabit.get(habit.id) ?? [],
+        today,
+        weekStartDay,
+      ),
+    }));
+}
+
+export function computeDashboardQuickLogTotals(
+  today: LocalDateString,
+  inputs: {
+    waterLogs: WaterLog[];
+    moodLogs: MoodLog[];
+    meditations: MeditationSession[];
+    transactions: Transaction[];
+  },
+): {
+  todayWaterMl: number;
+  todayMood: MoodLog | null;
+  todayMeditationMinutes: number;
+  todayExpenseCents: number;
+} {
+  const todayWaterMl = inputs.waterLogs
+    .filter((w) => w.date === today)
+    .reduce((sum, w) => sum + w.amountMl, 0);
+
+  const todayMood = inputs.moodLogs.find((m) => m.date === today) ?? null;
+
+  const todayMeditationMinutes = inputs.meditations
+    .filter((m) => m.date === today)
+    .reduce((sum, m) => sum + m.durationMinutes, 0);
+
+  const todayExpenseCents = inputs.transactions
+    .filter((t) => t.date === today && t.type === 'expense')
+    .reduce((sum, t) => sum + t.amountCents, 0);
+
+  return {
+    todayWaterMl,
+    todayMood,
+    todayMeditationMinutes,
+    todayExpenseCents,
+  };
+}
+
+export function hasAnyWorkspaceData(inputs: {
+  tasksCount: number;
+  habitsCount: number;
+  goalsCount: number;
+  weeklyReviewsCount: number;
+  hasRoutineItems: boolean;
+  workoutsCount: number;
+  mealsCount: number;
+  waterLogsCount: number;
+  sleepLogsCount: number;
+  bodyMetricsCount: number;
+  moodLogsCount: number;
+  journalEntriesCount: number;
+  meditationsCount: number;
+  hasStressCompletions: boolean;
+  learningGoalsCount: number;
+  skillsCount: number;
+  coursesCount: number;
+  readingItemsCount: number;
+  studySessionsCount: number;
+  transactionsCount: number;
+  budgetsCount: number;
+  savingsGoalsCount: number;
+}): boolean {
+  return (
+    inputs.tasksCount > 0 ||
+    inputs.habitsCount > 0 ||
+    inputs.goalsCount > 0 ||
+    inputs.weeklyReviewsCount > 0 ||
+    inputs.hasRoutineItems ||
+    inputs.workoutsCount > 0 ||
+    inputs.mealsCount > 0 ||
+    inputs.waterLogsCount > 0 ||
+    inputs.sleepLogsCount > 0 ||
+    inputs.bodyMetricsCount > 0 ||
+    inputs.moodLogsCount > 0 ||
+    inputs.journalEntriesCount > 0 ||
+    inputs.meditationsCount > 0 ||
+    inputs.hasStressCompletions ||
+    inputs.learningGoalsCount > 0 ||
+    inputs.skillsCount > 0 ||
+    inputs.coursesCount > 0 ||
+    inputs.readingItemsCount > 0 ||
+    inputs.studySessionsCount > 0 ||
+    inputs.transactionsCount > 0 ||
+    inputs.budgetsCount > 0 ||
+    inputs.savingsGoalsCount > 0
+  );
 }

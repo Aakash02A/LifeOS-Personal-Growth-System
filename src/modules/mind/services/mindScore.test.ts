@@ -7,6 +7,7 @@ import {
   computeMentalHealthScore,
   computeWeeklyMeditationStats,
   filterJournalEntries,
+  getAllJournalTags,
 } from './mindScore';
 
 const TS = '2026-12-06T09:00:00.000Z';
@@ -198,6 +199,20 @@ describe('mindScore & pin utilities', () => {
     expect(filterJournalEntries(entries, 'stretching', '').map((e) => e.id)).toEqual(['a']);
     expect(filterJournalEntries(entries, '', 'calm').map((e) => e.id)).toEqual(['b']);
     expect(filterJournalEntries(entries, '', '').map((e) => e.id)).toEqual(['b', 'a']);
+    expect(
+      getAllJournalTags([
+        ...entries,
+        {
+          id: 'c',
+          date: '2026-12-04',
+          title: 'Extra',
+          body: 'More notes',
+          tags: ['Calm', ' focus ', ''],
+          createdAt: TS,
+          updatedAt: TS,
+        },
+      ]),
+    ).toEqual(['calm', 'clarity', 'focus', 'morning']);
   });
 
   it('hashes and verifies screen-lock PINs with per-user salt', async () => {

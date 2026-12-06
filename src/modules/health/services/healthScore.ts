@@ -1,14 +1,17 @@
+import { format, parseISO, subDays } from 'date-fns';
 import type { LocalDateString } from '../../../types/common';
 import type {
+  BodyMetric,
   ExercisePersonalBest,
   HealthScoreBreakdown,
   MealEntry,
   SleepLog,
   WaterLog,
   Workout,
+  WorkoutType,
 } from '../types';
 
-export interface HealthScoreTargets {
+interface HealthScoreTargets {
   dailyWaterTargetMl: number;
   dailySleepTargetHours: number;
 }
@@ -140,4 +143,150 @@ export function computePersonalBests(
   return Array.from(map.values()).sort((a, b) =>
     a.exerciseName.localeCompare(b.exerciseName),
   );
+}
+
+interface SleepChartPoint {
+  date: LocalDateString;
+  label: string;
+  hours: number;
+}
+
+export function buildSevenDaySleepSeries(
+  sleepLogs: SleepLog[],
+  today: LocalDateString,
+): SleepChartPoint[] {
+  const refObj = parseISO(today);
+  const byDate = new Map<string, number>();
+  for (const log of sleepLogs) {
+    byDate.set(log.date, (byDate.get(log.date) ?? 0) + log.durationMinutes);
+  }
+
+  const points: SleepChartPoint[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = subDays(refObj, offset);
+    const dateStr = format(d, 'yyyy-MM-dd');
+    const mins = byDate.get(dateStr) ?? 0;
+    points.push({
+      date: dateStr,
+      label: format(d, 'EEE'),
+      hours: Number((mins / 60).toFixed(1)),
+    });
+  }
+  return points;
+}
+
+interface DailyNutritionSummary {
+  dayMeals: MealEntry[];
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  progressPct: number;
+  diff: number;
+}
+
+export function computeDailyNutritionSummary(
+  meals: MealEntry[],
+  date: LocalDateString,
+  calorieTarget: number,
+): DailyNutritionSummary {
+  const dayMeals = meals.filter((m) => m.date === date);
+  const totals = dayMeals.reduce(
+    (acc, meal) => ({
+      calories: acc.calories + meal.calories,
+      protein: acc.protein + (meal.proteinG ?? 0),
+      carbs: acc.carbs + (meal.carbsG ?? 0),
+      fat: acc.fat + (meal.fatG ?? 0),
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+
+  const safeTarget = Math.max(1, calorieTarget);
+  return {
+    dayMeals,
+    calories: totals.calories,
+    protein: totals.protein,
+    carbs: totals.carbs,
+    fat: totals.fat,
+    progressPct: Math.min(100, Math.round((totals.calories / safeTarget) * 100)),
+    diff: calorieTarget - totals.calories,
+  };
+}
+
+interface DailyHydrationSummary {
+  dayLogs: WaterLog[];
+  totalMl: number;
+  ratio: number;
+  percent: number;
+  remainingMl: number;
+}
+
+export function computeDailyHydrationSummary(
+  waterLogs: WaterLog[],
+  date: LocalDateString,
+  waterTargetMl: number,
+): DailyHydrationSummary {
+  const dayLogs = waterLogs.filter((w) => w.date === date);
+  const totalMl = dayLogs.reduce((sum, w) => sum + w.amountMl, 0);
+  const ratio = Math.min(1, totalMl / Math.max(1, waterTargetMl));
+  return {
+    dayLogs,
+    totalMl,
+    ratio,
+    percent: Math.round(ratio * 100),
+    remainingMl: Math.max(0, waterTargetMl - totalMl),
+  };
+}
+
+interface WeightTrendSummary {
+  chronological: BodyMetric[];
+  latestWeight: number | null;
+  weightDelta: number | null;
+}
+
+export function computeWeightTrendSummary(
+  bodyMetrics: BodyMetric[],
+): WeightTrendSummary {
+  const chronological = [...bodyMetrics].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
+  );
+  const latestWeight =
+    chronological.length > 0
+      ? chronological[chronological.length - 1].weightKg
+      : null;
+  const weightDelta =
+    chronological.length >= 2
+      ? Number(
+          (
+            chronological[chronological.length - 1].weightKg -
+            chronological[0].weightKg
+          ).toFixed(1),
+        )
+      : null;
+
+  return {
+    chronological,
+    latestWeight,
+    weightDelta,
+  };
+}
+
+export function filterWorkouts(
+  workouts: Workout[],
+  searchQuery: string,
+  typeFilter: 'all' | WorkoutType,
+  typeLabels?: Record<WorkoutType, string>,
+): Workout[] {
+  const q = searchQuery.trim().toLowerCase();
+  return workouts.filter((w) => {
+    if (typeFilter !== 'all' && w.type !== typeFilter) return false;
+    if (!q) return true;
+    const inNotes = w.notes.toLowerCase().includes(q);
+    const typeText = typeLabels ? typeLabels[w.type] : w.type;
+    const inType = typeText.toLowerCase().includes(q);
+    const inExercises = w.exercises.some((ex) =>
+      ex.name.toLowerCase().includes(q),
+    );
+    return inNotes || inType || inExercises;
+  });
 }

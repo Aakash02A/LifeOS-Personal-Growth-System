@@ -221,25 +221,6 @@ export const disciplineService = {
     );
   },
 
-  updateTask(
-    taskId: string,
-    patch: Partial<Pick<Task, 'title' | 'priority' | 'dueDate' | 'goalId'>>,
-  ): Task[] {
-    const now = getIsoTimestamp();
-    return storageClient.update(STORAGE_KEYS.TASKS, tasksArraySchema, [], (prev) =>
-      prev.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              ...patch,
-              title: patch.title !== undefined ? patch.title.trim() : task.title,
-              updatedAt: now,
-            }
-          : task,
-      ),
-    );
-  },
-
   deleteTask(taskId: string): Task[] {
     return storageClient.update(STORAGE_KEYS.TASKS, tasksArraySchema, [], (prev) =>
       prev.filter((task) => task.id !== taskId),

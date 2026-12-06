@@ -203,3 +203,46 @@ export function transactionsToCsv(
     );
   return [header, ...rows].join('\n');
 }
+
+interface FilteredTransactionSummary {
+  filtered: Transaction[];
+  incomeCents: number;
+  expenseCents: number;
+  netCents: number;
+}
+
+export function filterAndSummarizeTransactions(
+  transactions: Transaction[],
+  filterMonth: string,
+  filterCategory: string,
+): FilteredTransactionSummary {
+  const normalizedCategory = filterCategory.toLowerCase();
+  const filtered: Transaction[] = [];
+  let incomeCents = 0;
+  let expenseCents = 0;
+
+  for (const tx of transactions) {
+    if (filterMonth !== 'all' && !tx.date.startsWith(`${filterMonth}-`)) {
+      continue;
+    }
+    if (
+      filterCategory !== 'all' &&
+      tx.category.toLowerCase() !== normalizedCategory
+    ) {
+      continue;
+    }
+    filtered.push(tx);
+    if (tx.type === 'income') {
+      incomeCents += tx.amountCents;
+    } else {
+      expenseCents += tx.amountCents;
+    }
+  }
+
+  return {
+    filtered,
+    incomeCents,
+    expenseCents,
+    netCents: incomeCents - expenseCents,
+  };
+}

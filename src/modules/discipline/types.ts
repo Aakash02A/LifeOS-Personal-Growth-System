@@ -1,7 +1,7 @@
 import type { BaseRecord, LocalDateString } from '../../types/common';
 
 export type TaskPriority = 'low' | 'medium' | 'high';
-export type TaskStatus = 'todo' | 'done';
+type TaskStatus = 'todo' | 'done';
 export type TaskFilter = 'today' | 'upcoming' | 'done';
 
 export interface Task extends BaseRecord {
@@ -29,7 +29,7 @@ export interface HabitLog extends BaseRecord {
 
 export type RoutinePeriod = 'morning' | 'evening';
 
-export interface RoutineItem {
+interface RoutineItem {
   id: string;
   title: string;
   order: number;
@@ -43,13 +43,13 @@ export interface Routine extends BaseRecord {
   completedItemIdsForDate: string[];
 }
 
-export interface GoalMilestone {
+interface GoalMilestone {
   id: string;
   title: string;
   completed: boolean;
 }
 
-export type GoalStatus = 'active' | 'completed';
+type GoalStatus = 'active' | 'completed';
 
 export interface Goal extends BaseRecord {
   title: string;

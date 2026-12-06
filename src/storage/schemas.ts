@@ -113,7 +113,7 @@ export function createDefaultSettings(): UserSettings {
   };
 }
 
-export interface KeySchemaDescriptor {
+interface KeySchemaDescriptor {
   kind: 'meta' | 'settings' | 'collection';
   schema: z.ZodType<unknown>;
   fallback: () => unknown;

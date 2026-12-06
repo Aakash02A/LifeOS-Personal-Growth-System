@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Check, Moon, Plus, Sun } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { getLocalDateString } from '../../../utils/date';
 import type { Routine, RoutinePeriod } from '../types';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton';
+import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 
 interface RoutinesTabProps {
   routines: Routine[];

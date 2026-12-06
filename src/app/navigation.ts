@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export interface NavDestination {
+interface NavDestination {
   path: string;
   label: string;
   shortLabel: string;

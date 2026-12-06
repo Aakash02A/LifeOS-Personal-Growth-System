@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { baseRecordSchema, localDateSchema } from '../../storage/baseSchemas';
 
-export const tagSchema = z.string().trim().min(1).max(32);
+const tagSchema = z.string().trim().min(1).max(32);
 
-export const moodScoreSchema = z.union([
+const moodScoreSchema = z.union([
   z.literal(1),
   z.literal(2),
   z.literal(3),
@@ -11,7 +11,7 @@ export const moodScoreSchema = z.union([
   z.literal(5),
 ]);
 
-export const moodLogSchema = baseRecordSchema.extend({
+const moodLogSchema = baseRecordSchema.extend({
   date: localDateSchema,
   score: moodScoreSchema,
   tags: z.array(tagSchema).max(12),
@@ -20,7 +20,7 @@ export const moodLogSchema = baseRecordSchema.extend({
 
 export const moodLogsArraySchema = z.array(moodLogSchema);
 
-export const journalEntrySchema = baseRecordSchema.extend({
+const journalEntrySchema = baseRecordSchema.extend({
   date: localDateSchema,
   title: z.string().trim().min(1, 'Journal title is required').max(160),
   body: z.string().trim().min(1, 'Journal content is required').max(10000),
@@ -29,9 +29,9 @@ export const journalEntrySchema = baseRecordSchema.extend({
 
 export const journalEntriesArraySchema = z.array(journalEntrySchema);
 
-export const meditationModeSchema = z.enum(['timer', 'manual']);
+const meditationModeSchema = z.enum(['timer', 'manual']);
 
-export const meditationSessionSchema = baseRecordSchema.extend({
+const meditationSessionSchema = baseRecordSchema.extend({
   date: localDateSchema,
   durationMinutes: z.number().int().min(1).max(600),
   mode: meditationModeSchema,
@@ -40,7 +40,7 @@ export const meditationSessionSchema = baseRecordSchema.extend({
 
 export const meditationsArraySchema = z.array(meditationSessionSchema);
 
-export const stressActivitySchema = baseRecordSchema.extend({
+const stressActivitySchema = baseRecordSchema.extend({
   title: z.string().trim().min(1, 'Activity title is required').max(120),
   completedDates: z.array(localDateSchema),
 });

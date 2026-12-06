@@ -5,7 +5,7 @@ import { getLocalDateString } from '../../../utils/date';
 import type { CreateHabitInput } from '../services/disciplineService';
 import { computeHabitStreaks } from '../services/streaks';
 import type { Habit, HabitFrequencyType, HabitLog } from '../types';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton';
+import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 
 interface HabitsTabProps {
   habits: Habit[];

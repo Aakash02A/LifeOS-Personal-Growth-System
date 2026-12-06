@@ -48,7 +48,7 @@ export function computeMentalHealthScore(
   };
 }
 
-export interface MoodHeatmapGrid {
+interface MoodHeatmapGrid {
   weekdayLabels: string[];
   weeks: MoodHeatmapDay[][];
 }

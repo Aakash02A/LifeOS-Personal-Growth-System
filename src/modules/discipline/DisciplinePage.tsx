@@ -1,12 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  buildWeeklyReviewPrefill,
-  computeWeeklyReport,
-} from '../../app/reports/reportsService';
 import { useReports } from '../../app/reports/useReports';
-import type { LocalDateString } from '../../types/common';
-import { getLocalDateString } from '../../utils/date';
 import { handleTabListKeyDown } from '../../utils/keyboard';
 import { GoalsTab } from './components/GoalsTab';
 import { HabitsTab } from './components/HabitsTab';
@@ -42,7 +36,7 @@ export function DisciplinePage() {
   const shouldAutoPrefill = searchParams.get('prefill') === '1';
 
   const [activeTab, setActiveTab] = useState<DisciplineTab>(initialTab);
-  const { reportData } = useReports();
+  const { buildWeeklyReviewPrefillForWeek } = useReports();
 
   useEffect(() => {
     if (
@@ -55,18 +49,6 @@ export function DisciplinePage() {
       setActiveTab(initialTabParam);
     }
   }, [initialTabParam]);
-
-  const buildPrefillForWeek = useCallback(
-    (weekStartDate: LocalDateString) => {
-      const weekly = computeWeeklyReport(
-        weekStartDate,
-        reportData,
-        getLocalDateString(),
-      );
-      return buildWeeklyReviewPrefill(weekly, reportData.settings.defaultCurrency);
-    },
-    [reportData],
-  );
   const {
     weekStartDay,
     tasks,
@@ -188,7 +170,7 @@ export function DisciplinePage() {
           weekStartDay={weekStartDay}
           initialWeekStartDate={prefillWeekParam}
           autoPrefill={shouldAutoPrefill}
-          onBuildWeekPrefill={buildPrefillForWeek}
+          onBuildWeekPrefill={buildWeeklyReviewPrefillForWeek}
           onUpsertReview={upsertWeeklyReview}
           onDeleteReview={deleteWeeklyReview}
         />

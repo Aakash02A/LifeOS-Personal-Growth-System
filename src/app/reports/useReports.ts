@@ -1,11 +1,17 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useSettings } from '../../app/useSettings';
 import { useDiscipline } from '../../modules/discipline/hooks/useDiscipline';
 import { useHealth } from '../../modules/health/hooks/useHealth';
 import { useLearn } from '../../modules/learn/hooks/useLearn';
 import { useMind } from '../../modules/mind/hooks/useMind';
 import { useMoney } from '../../modules/money/hooks/useMoney';
-import type { AllReportData } from './reportsService';
+import type { LocalDateString } from '../../types/common';
+import { getLocalDateString } from '../../utils/date';
+import {
+  buildWeeklyReviewPrefill,
+  computeWeeklyReport,
+  type AllReportData,
+} from './reportsService';
 
 export function useReports() {
   const { settings } = useSettings();
@@ -68,9 +74,22 @@ export function useReports() {
     ],
   );
 
+  const buildWeeklyReviewPrefillForWeek = useCallback(
+    (weekStartDate: LocalDateString) => {
+      const weekly = computeWeeklyReport(
+        weekStartDate,
+        reportData,
+        getLocalDateString(),
+      );
+      return buildWeeklyReviewPrefill(weekly, reportData.settings.defaultCurrency);
+    },
+    [reportData],
+  );
+
   return {
     theme: settings.theme,
     profileName: settings.profileName,
     reportData,
+    buildWeeklyReviewPrefillForWeek,
   };
 }

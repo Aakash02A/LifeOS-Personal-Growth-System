@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { baseRecordSchema, localDateSchema, uuidSchema } from '../../storage/baseSchemas';
 
-export const taskPrioritySchema = z.enum(['low', 'medium', 'high']);
-export const taskStatusSchema = z.enum(['todo', 'done']);
+const taskPrioritySchema = z.enum(['low', 'medium', 'high']);
+const taskStatusSchema = z.enum(['todo', 'done']);
 
-export const taskSchema = baseRecordSchema.extend({
+const taskSchema = baseRecordSchema.extend({
   title: z.string().trim().min(1, 'Task title is required').max(160),
   priority: taskPrioritySchema,
   dueDate: localDateSchema.nullable(),
@@ -14,13 +14,13 @@ export const taskSchema = baseRecordSchema.extend({
 
 export const tasksArraySchema = z.array(taskSchema);
 
-export const habitFrequencyTypeSchema = z.enum([
+const habitFrequencyTypeSchema = z.enum([
   'daily',
   'weekly_target',
   'specific_weekdays',
 ]);
 
-export const habitSchema = baseRecordSchema
+const habitSchema = baseRecordSchema
   .extend({
     name: z.string().trim().min(1, 'Habit name is required').max(100),
     frequencyType: habitFrequencyTypeSchema,
@@ -38,7 +38,7 @@ export const habitSchema = baseRecordSchema
 
 export const habitsArraySchema = z.array(habitSchema);
 
-export const habitLogSchema = baseRecordSchema.extend({
+const habitLogSchema = baseRecordSchema.extend({
   habitId: uuidSchema,
   date: localDateSchema,
   completed: z.boolean(),
@@ -46,15 +46,15 @@ export const habitLogSchema = baseRecordSchema.extend({
 
 export const habitLogsArraySchema = z.array(habitLogSchema);
 
-export const routinePeriodSchema = z.enum(['morning', 'evening']);
+const routinePeriodSchema = z.enum(['morning', 'evening']);
 
-export const routineItemSchema = z.object({
+const routineItemSchema = z.object({
   id: uuidSchema,
   title: z.string().trim().min(1, 'Step title is required').max(140),
   order: z.number().int().min(0),
 });
 
-export const routineSchema = baseRecordSchema.extend({
+const routineSchema = baseRecordSchema.extend({
   name: z.string().trim().min(1).max(100),
   period: routinePeriodSchema,
   items: z.array(routineItemSchema),
@@ -64,13 +64,13 @@ export const routineSchema = baseRecordSchema.extend({
 
 export const routinesArraySchema = z.array(routineSchema);
 
-export const goalMilestoneSchema = z.object({
+const goalMilestoneSchema = z.object({
   id: uuidSchema,
   title: z.string().trim().min(1, 'Milestone title is required').max(140),
   completed: z.boolean(),
 });
 
-export const goalSchema = baseRecordSchema.extend({
+const goalSchema = baseRecordSchema.extend({
   title: z.string().trim().min(1, 'Goal title is required').max(140),
   description: z.string().max(500),
   targetDate: localDateSchema,
@@ -80,9 +80,9 @@ export const goalSchema = baseRecordSchema.extend({
 
 export const goalsArraySchema = z.array(goalSchema);
 
-export const pillarRatingSchema = z.number().int().min(1).max(5);
+const pillarRatingSchema = z.number().int().min(1).max(5);
 
-export const weeklyReviewSchema = baseRecordSchema.extend({
+const weeklyReviewSchema = baseRecordSchema.extend({
   weekStartDate: localDateSchema,
   wins: z.string().trim().min(1, 'Please record at least one win').max(2000),
   lessons: z.string().trim().min(1, 'Please record what you learned').max(2000),

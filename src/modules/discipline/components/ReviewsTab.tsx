@@ -6,7 +6,7 @@ import {
   type UpsertWeeklyReviewInput,
 } from '../services/disciplineService';
 import type { PillarRatings, WeeklyReview } from '../types';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton';
+import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 
 interface WeeklyReviewPrefillData {
   weekStartDate: LocalDateString;

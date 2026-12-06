@@ -4,7 +4,7 @@
  * NOT encryption of localStorage data.
  */
 
-export const PIN_REGEX = /^\d{4,8}$/;
+const PIN_REGEX = /^\d{4,8}$/;
 
 export function isValidPinFormat(pin: string): boolean {
   return PIN_REGEX.test(pin);

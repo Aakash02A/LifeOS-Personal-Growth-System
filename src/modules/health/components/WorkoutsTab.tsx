@@ -2,7 +2,7 @@ import { Dumbbell, Plus, Search, Trophy, X } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 import { getLocalDateString } from '../../../utils/date';
-import { computePersonalBests } from '../services/healthScore';
+import { computePersonalBests, filterWorkouts } from '../services/healthScore';
 import type { CreateWorkoutInput } from '../services/healthService';
 import type { Workout, WorkoutType } from '../types';
 
@@ -49,19 +49,10 @@ export function WorkoutsTab({
     [workouts],
   );
 
-  const filteredWorkouts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return workouts.filter((w) => {
-      if (typeFilter !== 'all' && w.type !== typeFilter) return false;
-      if (!q) return true;
-      const inNotes = w.notes.toLowerCase().includes(q);
-      const inType = WORKOUT_TYPE_LABELS[w.type].toLowerCase().includes(q);
-      const inExercises = w.exercises.some((ex) =>
-        ex.name.toLowerCase().includes(q),
-      );
-      return inNotes || inType || inExercises;
-    });
-  }, [workouts, searchQuery, typeFilter]);
+  const filteredWorkouts = useMemo(
+    () => filterWorkouts(workouts, searchQuery, typeFilter, WORKOUT_TYPE_LABELS),
+    [workouts, searchQuery, typeFilter],
+  );
 
   const addExerciseRow = () => {
     setExercises((prev) => [

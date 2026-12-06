@@ -176,6 +176,7 @@ export interface MigrationRunResult {
 export function runMigrations(client: StorageClient = storageClient): MigrationRunResult {
   const defaultMeta = createDefaultMeta();
   let previousVersion = 0;
+  let existingLastExportAt: string | null = null;
 
   if (client.hasKey(STORAGE_KEYS.META)) {
     const metaResult = client.readResult<StorageMeta>(
@@ -192,6 +193,7 @@ export function runMigrations(client: StorageClient = storageClient): MigrationR
       };
     }
     previousVersion = metaResult.data.schemaVersion;
+    existingLastExportAt = metaResult.data.lastExportAt ?? null;
   }
 
   const pending = [...migrations]
@@ -199,10 +201,6 @@ export function runMigrations(client: StorageClient = storageClient): MigrationR
     .sort((a, b) => a.version - b.version);
 
   const appliedVersions: number[] = [];
-
-  const existingLastExportAt = client.hasKey(STORAGE_KEYS.META)
-    ? client.get(STORAGE_KEYS.META, metaSchema, defaultMeta).lastExportAt ?? null
-    : null;
 
   for (const step of pending) {
     step.migrate(client);

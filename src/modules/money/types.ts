@@ -16,7 +16,7 @@ export interface Budget extends BaseRecord {
   limitCents: number;
 }
 
-export interface SavingsContribution {
+interface SavingsContribution {
   id: string;
   amountCents: number;
   date: LocalDateString;

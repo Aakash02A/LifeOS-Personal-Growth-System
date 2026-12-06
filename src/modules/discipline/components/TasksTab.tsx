@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { getLocalDateString } from '../../../utils/date';
 import { filterTasks, type CreateTaskInput } from '../services/disciplineService';
 import type { Goal, Task, TaskFilter, TaskPriority } from '../types';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton';
+import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 
 interface TasksTabProps {
   tasks: Task[];

@@ -10,7 +10,6 @@ import { CURRENT_SCHEMA_VERSION, getKeyLabel, STORAGE_KEYS, STORAGE_PREFIX } fro
 import { runMigrations } from './migrations';
 import {
   backupPayloadSchema,
-  collectionArraySchema,
   createDefaultMeta,
   getSchemaForKey,
   metaSchema,
@@ -29,20 +28,12 @@ export function createBackupPayload(client: StorageClient = storageClient): Back
 
   for (const key of keys) {
     const descriptor = getSchemaForKey(key);
-    if (descriptor) {
-      const result = client.readResult(key, descriptor.schema, descriptor.fallback());
-      if (!result.corrupted) {
-        data[key] = result.data;
-      }
-    } else {
-      const raw = client.getRaw(key);
-      if (raw !== null) {
-        try {
-          data[key] = JSON.parse(raw);
-        } catch {
-          // Skip unparseable unknown keys during export
-        }
-      }
+    if (!descriptor) {
+      continue;
+    }
+    const result = client.readResult(key, descriptor.schema, descriptor.fallback());
+    if (!result.corrupted) {
+      data[key] = result.data;
     }
   }
 
@@ -232,14 +223,10 @@ export function applyImport(
     }
 
     if (descriptor.kind === 'collection') {
-      const existing = client.get(
-        key,
-        collectionArraySchema,
-        [],
-      ) as RecordLike[];
+      const existing = client.get(key, descriptor.schema, []) as RecordLike[];
       const incoming = value as RecordLike[];
       const merged = mergeRecords(existing, incoming);
-      client.set(key, collectionArraySchema, merged);
+      client.set(key, descriptor.schema, merged);
     } else if (descriptor.kind === 'settings') {
       client.set(key, descriptor.schema, value);
     }

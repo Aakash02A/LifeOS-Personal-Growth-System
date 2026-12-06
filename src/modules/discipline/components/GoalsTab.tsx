@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { getLocalDateString } from '../../../utils/date';
 import { computeGoalProgress, type CreateGoalInput } from '../services/disciplineService';
 import type { Goal, Task } from '../types';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton';
+import { ConfirmDeleteButton } from '../../../components/ConfirmDeleteButton';
 
 interface GoalsTabProps {
   goals: Goal[];

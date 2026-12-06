@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { useSettings } from '../../app/useSettings';
 import { useDiscipline } from '../../modules/discipline/hooks/useDiscipline';
 import { computeGoalProgress } from '../../modules/discipline/services/disciplineService';
-import { computeHabitStreaks } from '../../modules/discipline/services/streaks';
 import { useHealth } from '../../modules/health/hooks/useHealth';
 import { useLearn } from '../../modules/learn/hooks/useLearn';
 import { useMind } from '../../modules/mind/hooks/useMind';
@@ -11,13 +10,16 @@ import type { MoodScore } from '../../modules/mind/types';
 import { useMoney } from '../../modules/money/hooks/useMoney';
 import { getLocalDateString } from '../../utils/date';
 import {
+  computeDashboardQuickLogTotals,
   computeOverallScore,
   computePillarScores,
   computeWeeklyPerformance,
   getGreetingForHour,
+  getScheduledHabitsWithStreaks,
+  getTodayTasksSorted,
   getUpcomingGoals,
+  hasAnyWorkspaceData,
   isBackupReminderDue,
-  isHabitScheduledOnDate,
 } from '../services/scores';
 
 export function useDashboard() {
@@ -72,44 +74,21 @@ export function useDashboard() {
   const greeting = getGreetingForHour(now.getHours());
   const formattedDate = format(now, 'EEEE, MMMM d, yyyy');
 
-  const todayTasks = useMemo(() => {
-    const priorityRank = { high: 0, medium: 1, low: 2 } as const;
-    return tasks
-      .filter((t) => t.dueDate === today)
-      .sort((a, b) => {
-        if (a.status !== b.status) return a.status === 'todo' ? -1 : 1;
-        if (priorityRank[a.priority] !== priorityRank[b.priority]) {
-          return priorityRank[a.priority] - priorityRank[b.priority];
-        }
-        return b.createdAt.localeCompare(a.createdAt);
-      });
-  }, [tasks, today]);
+  const todayTasks = useMemo(
+    () => getTodayTasksSorted(tasks, today),
+    [tasks, today],
+  );
 
-  const todayHabits = useMemo(() => {
-    const logsByHabit = new Map<string, string[]>();
-    for (const log of habitLogs) {
-      if (!log.completed) continue;
-      const arr = logsByHabit.get(log.habitId) ?? [];
-      arr.push(log.date);
-      logsByHabit.set(log.habitId, arr);
-    }
-
-    return habits
-      .filter((habit) => isHabitScheduledOnDate(habit, today))
-      .map((habit) => {
-        const dates = logsByHabit.get(habit.id) ?? [];
-        const streak = computeHabitStreaks(
-          habit,
-          dates,
-          today,
-          settings.weekStartDay,
-        );
-        return {
-          habit,
-          streak,
-        };
-      });
-  }, [habits, habitLogs, today, settings.weekStartDay]);
+  const todayHabits = useMemo(
+    () =>
+      getScheduledHabitsWithStreaks(
+        habits,
+        habitLogs,
+        today,
+        settings.weekStartDay,
+      ),
+    [habits, habitLogs, today, settings.weekStartDay],
+  );
 
   const healthInputs = useMemo(
     () => ({
@@ -193,58 +172,73 @@ export function useDashboard() {
     [goals, tasks, today],
   );
 
-  const todayWaterMl = useMemo(
+  const {
+    todayWaterMl,
+    todayMood,
+    todayMeditationMinutes,
+    todayExpenseCents,
+  } = useMemo(
     () =>
-      waterLogs
-        .filter((w) => w.date === today)
-        .reduce((sum, w) => sum + w.amountMl, 0),
-    [waterLogs, today],
+      computeDashboardQuickLogTotals(today, {
+        waterLogs,
+        moodLogs,
+        meditations,
+        transactions,
+      }),
+    [today, waterLogs, moodLogs, meditations, transactions],
   );
 
-  const todayMood = useMemo(
-    () => moodLogs.find((m) => m.date === today) ?? null,
-    [moodLogs, today],
-  );
-
-  const todayMeditationMinutes = useMemo(
+  const hasAnyUserData = useMemo(
     () =>
-      meditations
-        .filter((m) => m.date === today)
-        .reduce((sum, m) => sum + m.durationMinutes, 0),
-    [meditations, today],
+      hasAnyWorkspaceData({
+        tasksCount: tasks.length,
+        habitsCount: habits.length,
+        goalsCount: goals.length,
+        weeklyReviewsCount: weeklyReviews.length,
+        hasRoutineItems: routines.some((r) => r.items.length > 0),
+        workoutsCount: workouts.length,
+        mealsCount: meals.length,
+        waterLogsCount: waterLogs.length,
+        sleepLogsCount: sleepLogs.length,
+        bodyMetricsCount: bodyMetrics.length,
+        moodLogsCount: moodLogs.length,
+        journalEntriesCount: journalEntries.length,
+        meditationsCount: meditations.length,
+        hasStressCompletions: stressActivities.some((a) => a.completedDates.length > 0),
+        learningGoalsCount: learningGoals.length,
+        skillsCount: skills.length,
+        coursesCount: courses.length,
+        readingItemsCount: readingItems.length,
+        studySessionsCount: studySessions.length,
+        transactionsCount: transactions.length,
+        budgetsCount: budgets.length,
+        savingsGoalsCount: savingsGoals.length,
+      }),
+    [
+      tasks.length,
+      habits.length,
+      goals.length,
+      weeklyReviews.length,
+      routines,
+      workouts.length,
+      meals.length,
+      waterLogs.length,
+      sleepLogs.length,
+      bodyMetrics.length,
+      moodLogs.length,
+      journalEntries.length,
+      meditations.length,
+      stressActivities,
+      learningGoals.length,
+      skills.length,
+      courses.length,
+      readingItems.length,
+      studySessions.length,
+      transactions.length,
+      budgets.length,
+      savingsGoals.length,
+    ],
   );
-
-  const todayExpenseCents = useMemo(
-    () =>
-      transactions
-        .filter((t) => t.date === today && t.type === 'expense')
-        .reduce((sum, t) => sum + t.amountCents, 0),
-    [transactions, today],
-  );
-
-  const hasAnyUserData =
-    tasks.length > 0 ||
-    habits.length > 0 ||
-    goals.length > 0 ||
-    weeklyReviews.length > 0 ||
-    routines.some((r) => r.items.length > 0) ||
-    workouts.length > 0 ||
-    meals.length > 0 ||
-    waterLogs.length > 0 ||
-    sleepLogs.length > 0 ||
-    bodyMetrics.length > 0 ||
-    moodLogs.length > 0 ||
-    journalEntries.length > 0 ||
-    meditations.length > 0 ||
-    stressActivities.some((a) => a.completedDates.length > 0) ||
-    learningGoals.length > 0 ||
-    skills.length > 0 ||
-    courses.length > 0 ||
-    readingItems.length > 0 ||
-    studySessions.length > 0 ||
-    transactions.length > 0 ||
-    budgets.length > 0 ||
-    savingsGoals.length > 0;
 
   const backupReminderDue = isBackupReminderDue(
     lastExportAt,

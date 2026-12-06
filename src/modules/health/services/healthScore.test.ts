@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import type { MealEntry, SleepLog, WaterLog, Workout } from '../types';
+import type {
+  BodyMetric,
+  MealEntry,
+  SleepLog,
+  WaterLog,
+  Workout,
+} from '../types';
 import {
+  buildSevenDaySleepSeries,
+  computeDailyHydrationSummary,
+  computeDailyNutritionSummary,
   computePersonalBests,
   computePhysicalHealthScore,
   computeSleepDurationMinutes,
+  computeWeightTrendSummary,
+  filterWorkouts,
+  formatDurationMinutes,
 } from './healthScore';
 
 const TS = '2026-12-06T09:00:00.000Z';
@@ -151,5 +163,142 @@ describe('healthScore & physical health pure logic', () => {
     expect(bench?.bestReps).toBe(5);
     expect(bench?.bestVolumeKg).toBe(1680); // 3 * 8 * 70
     expect(bench?.achievedDate).toBe('2026-12-05');
+  });
+
+  it('formats durations, builds 7-day sleep chart series, and filters workouts', () => {
+    expect(formatDurationMinutes(0)).toBe('0h 00m');
+    expect(formatDurationMinutes(465)).toBe('7h 45m');
+
+    const sleepLogs: SleepLog[] = [
+      {
+        id: 's1',
+        date: '2026-12-06',
+        bedtime: '23:00',
+        wakeTime: '07:00',
+        durationMinutes: 480,
+        quality: 4,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: 's2',
+        date: '2026-12-06',
+        bedtime: '13:30',
+        wakeTime: '14:00',
+        durationMinutes: 30,
+        quality: 4,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+    const series = buildSevenDaySleepSeries(sleepLogs, '2026-12-06');
+    expect(series).toHaveLength(7);
+    expect(series[0].date).toBe('2026-11-30');
+    expect(series[6]).toEqual({ date: '2026-12-06', label: 'Sun', hours: 8.5 });
+
+    const workouts: Workout[] = [
+      {
+        id: 'w1',
+        date: '2026-12-06',
+        type: 'strength',
+        durationMinutes: 45,
+        exercises: [{ id: 'e1', name: 'Deadlift', sets: 3, reps: 5, weightKg: 120 }],
+        notes: 'Felt strong',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: 'w2',
+        date: '2026-12-05',
+        type: 'cardio',
+        durationMinutes: 30,
+        exercises: [],
+        notes: 'Zone 2 run',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+    expect(filterWorkouts(workouts, 'deadlift', 'all').map((w) => w.id)).toEqual(['w1']);
+    expect(filterWorkouts(workouts, 'zone 2', 'cardio').map((w) => w.id)).toEqual(['w2']);
+    expect(filterWorkouts(workouts, 'zone 2', 'strength')).toEqual([]);
+  });
+
+  it('computes nutrition, hydration, and body weight trend summaries', () => {
+    const meals: MealEntry[] = [
+      {
+        id: 'm1',
+        date: '2026-12-06',
+        name: 'Oats',
+        mealType: 'breakfast',
+        calories: 400,
+        proteinG: 15,
+        carbsG: 60,
+        fatG: 10,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: 'm2',
+        date: '2026-12-06',
+        name: 'Salad',
+        mealType: 'lunch',
+        calories: 600,
+        proteinG: null,
+        carbsG: null,
+        fatG: null,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+    expect(computeDailyNutritionSummary(meals, '2026-12-06', 2000)).toEqual({
+      dayMeals: meals,
+      calories: 1000,
+      protein: 15,
+      carbs: 60,
+      fat: 10,
+      progressPct: 50,
+      diff: 1000,
+    });
+
+    const waterLogs: WaterLog[] = [
+      { id: 'wa1', date: '2026-12-06', amountMl: 500, createdAt: TS, updatedAt: TS },
+      { id: 'wa2', date: '2026-12-06', amountMl: 1000, createdAt: TS, updatedAt: TS },
+    ];
+    expect(computeDailyHydrationSummary(waterLogs, '2026-12-06', 2000)).toEqual({
+      dayLogs: waterLogs,
+      totalMl: 1500,
+      ratio: 0.75,
+      percent: 75,
+      remainingMl: 500,
+    });
+
+    const metrics: BodyMetric[] = [
+      {
+        id: 'bm2',
+        date: '2026-12-06',
+        weightKg: 74.2,
+        waistCm: 80,
+        chestCm: null,
+        armsCm: null,
+        notes: '',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: 'bm1',
+        date: '2026-11-30',
+        weightKg: 75.5,
+        waistCm: 81,
+        chestCm: null,
+        armsCm: null,
+        notes: '',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+    const trend = computeWeightTrendSummary(metrics);
+    expect(trend.chronological.map((m) => m.id)).toEqual(['bm1', 'bm2']);
+    expect(trend.latestWeight).toBe(74.2);
+    expect(trend.weightDelta).toBe(-1.3);
   });
 });

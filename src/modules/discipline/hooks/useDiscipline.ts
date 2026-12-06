@@ -50,17 +50,6 @@ export function useDiscipline() {
     [refreshUsage],
   );
 
-  const updateTask = useCallback(
-    (
-      taskId: string,
-      patch: Partial<Pick<Task, 'title' | 'priority' | 'dueDate' | 'goalId'>>,
-    ) => {
-      setTasks(disciplineService.updateTask(taskId, patch));
-      refreshUsage();
-    },
-    [refreshUsage],
-  );
-
   const deleteTask = useCallback(
     (taskId: string) => {
       setTasks(disciplineService.deleteTask(taskId));
@@ -219,7 +208,6 @@ export function useDiscipline() {
     weeklyReviews,
     addTask,
     toggleTaskStatus,
-    updateTask,
     deleteTask,
     carryOverUnfinishedTasks,
     addHabit,
