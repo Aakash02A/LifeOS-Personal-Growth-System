@@ -5,6 +5,8 @@ import { useDiscipline } from '../../modules/discipline/hooks/useDiscipline';
 import { computeGoalProgress } from '../../modules/discipline/services/disciplineService';
 import { computeHabitStreaks } from '../../modules/discipline/services/streaks';
 import { useHealth } from '../../modules/health/hooks/useHealth';
+import { useMind } from '../../modules/mind/hooks/useMind';
+import type { MoodScore } from '../../modules/mind/types';
 import { getLocalDateString } from '../../utils/date';
 import {
   computeOverallScore,
@@ -38,6 +40,14 @@ export function useDashboard() {
     targets,
     addWaterLog,
   } = useHealth();
+  const {
+    moodLogs,
+    journalEntries,
+    meditations,
+    stressActivities,
+    upsertMoodLog,
+    addMeditation,
+  } = useMind();
 
   const now = new Date();
   const today = getLocalDateString(now);
@@ -97,6 +107,15 @@ export function useDashboard() {
     [workouts, meals, waterLogs, sleepLogs, targets],
   );
 
+  const mindInputs = useMemo(
+    () => ({
+      moodLogs,
+      journalEntries,
+      meditations,
+    }),
+    [moodLogs, journalEntries, meditations],
+  );
+
   const pillars = useMemo(
     () =>
       computePillarScores({
@@ -105,15 +124,24 @@ export function useDashboard() {
         habits,
         habitLogs,
         healthInputs,
+        mindInputs,
       }),
-    [today, tasks, habits, habitLogs, healthInputs],
+    [today, tasks, habits, habitLogs, healthInputs, mindInputs],
   );
 
   const overallScore = useMemo(() => computeOverallScore(pillars), [pillars]);
 
   const weeklyPerformance = useMemo(
-    () => computeWeeklyPerformance(today, tasks, habits, habitLogs, healthInputs),
-    [today, tasks, habits, habitLogs, healthInputs],
+    () =>
+      computeWeeklyPerformance(
+        today,
+        tasks,
+        habits,
+        habitLogs,
+        healthInputs,
+        mindInputs,
+      ),
+    [today, tasks, habits, habitLogs, healthInputs, mindInputs],
   );
 
   const upcomingGoals = useMemo(
@@ -133,6 +161,19 @@ export function useDashboard() {
     [waterLogs, today],
   );
 
+  const todayMood = useMemo(
+    () => moodLogs.find((m) => m.date === today) ?? null,
+    [moodLogs, today],
+  );
+
+  const todayMeditationMinutes = useMemo(
+    () =>
+      meditations
+        .filter((m) => m.date === today)
+        .reduce((sum, m) => sum + m.durationMinutes, 0),
+    [meditations, today],
+  );
+
   const hasAnyUserData =
     tasks.length > 0 ||
     habits.length > 0 ||
@@ -143,7 +184,11 @@ export function useDashboard() {
     meals.length > 0 ||
     waterLogs.length > 0 ||
     sleepLogs.length > 0 ||
-    bodyMetrics.length > 0;
+    bodyMetrics.length > 0 ||
+    moodLogs.length > 0 ||
+    journalEntries.length > 0 ||
+    meditations.length > 0 ||
+    stressActivities.some((a) => a.completedDates.length > 0);
 
   const backupReminderDue = isBackupReminderDue(
     lastExportAt,
@@ -165,6 +210,19 @@ export function useDashboard() {
     addWaterLog(today, amountMl);
   };
 
+  const saveMoodToday = (score: MoodScore, tags: string[], note: string) => {
+    upsertMoodLog({ date: today, score, tags, note });
+  };
+
+  const logMeditationToday = (durationMinutes: number, notes: string) => {
+    addMeditation({
+      date: today,
+      durationMinutes,
+      mode: 'manual',
+      notes,
+    });
+  };
+
   return {
     profileName: settings.profileName,
     theme: settings.theme,
@@ -175,6 +233,8 @@ export function useDashboard() {
     todayHabits,
     todayWaterMl,
     waterTargetMl: targets.dailyWaterTargetMl,
+    todayMood,
+    todayMeditationMinutes,
     pillars,
     overallScore,
     weeklyPerformance,
@@ -184,6 +244,8 @@ export function useDashboard() {
     exportBackup,
     addTodayTask,
     addWaterToday,
+    saveMoodToday,
+    logMeditationToday,
     toggleTaskStatus,
     toggleHabitToday: (habitId: string) => toggleHabitForDate(habitId, today),
   };

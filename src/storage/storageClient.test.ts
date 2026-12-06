@@ -88,20 +88,20 @@ describe('storageClient & storage module', () => {
     expect(client.getCorruptedEntries()).toHaveLength(1);
   });
 
-  it('runs v1 and v2 migrations to initialize meta and default settings', () => {
+  it('runs v1, v2, and v3 migrations to initialize meta and default settings', () => {
     const backend = createMemoryStorageBackend();
     const client = createStorageClient(backend);
 
     const result = runMigrations(client);
     expect(result.corrupted).toBe(false);
-    expect(result.currentVersion).toBe(2);
-    expect(result.appliedVersions).toEqual([1, 2]);
+    expect(result.currentVersion).toBe(3);
+    expect(result.appliedVersions).toEqual([1, 2, 3]);
 
     const meta = client.get(STORAGE_KEYS.META, metaSchema, {
       schemaVersion: 0,
       updatedAt: '',
     });
-    expect(meta.schemaVersion).toBe(2);
+    expect(meta.schemaVersion).toBe(3);
 
     const settings = client.get(
       STORAGE_KEYS.SETTINGS,
@@ -114,6 +114,8 @@ describe('storageClient & storage module', () => {
     expect(settings.dailyCalorieTarget).toBe(2200);
     expect(settings.dailyWaterTargetMl).toBe(2500);
     expect(settings.dailySleepTargetHours).toBe(8);
+    expect(settings.appLockPinHash).toBeNull();
+    expect(settings.appLockPinSalt).toBeNull();
 
     // Re-running migrations is a no-op
     const secondRun = runMigrations(client);

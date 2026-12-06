@@ -1,19 +1,24 @@
-import { AlertCircle, Check, Download, HardDrive, Trash2, Upload } from 'lucide-react';
+import { AlertCircle, Check, Download, HardDrive, Lock, ShieldAlert, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { ImportMode, ImportPreview } from '../types/storage';
 import { getLocalDateString } from '../utils/date';
 import { formatBytes } from '../utils/format';
+import { isValidPinFormat, verifyPin } from '../utils/pin';
 import { useSettings } from './useSettings';
 
 export function SettingsPage() {
   const {
     settings,
     usage,
+    hasAppLock,
     updateSettings,
     exportBackup,
     previewImport,
     applyImport,
     resetAllData,
+    setAppLockPin,
+    removeAppLockPin,
+    lockApp,
   } = useSettings();
 
   const [profileInput, setProfileInput] = useState(settings.profileName);
@@ -33,6 +38,12 @@ export function SettingsPage() {
 
   const [resetInput, setResetInput] = useState('');
   const [resetMessage, setResetMessage] = useState<string | null>(null);
+
+  const [currentPinInput, setCurrentPinInput] = useState('');
+  const [newPinInput, setNewPinInput] = useState('');
+  const [confirmPinInput, setConfirmPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinSuccess, setPinSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     setProfileInput(settings.profileName);
@@ -134,6 +145,61 @@ export function SettingsPage() {
     setImportSuccess(null);
     setImportError(null);
     setResetMessage('All LifeOS local data has been reset to defaults.');
+  };
+
+  const handleSavePin = async (event: FormEvent) => {
+    event.preventDefault();
+    setPinError(null);
+    setPinSuccess(null);
+
+    if (hasAppLock) {
+      const validCurrent = await verifyPin(
+        currentPinInput,
+        settings.appLockPinHash,
+        settings.appLockPinSalt,
+      );
+      if (!validCurrent) {
+        setPinError('Current PIN is incorrect.');
+        return;
+      }
+    }
+
+    if (!isValidPinFormat(newPinInput)) {
+      setPinError('New PIN must be 4 to 8 digits (numbers only).');
+      return;
+    }
+
+    if (newPinInput !== confirmPinInput) {
+      setPinError('New PIN and confirmation do not match.');
+      return;
+    }
+
+    await setAppLockPin(newPinInput);
+    setCurrentPinInput('');
+    setNewPinInput('');
+    setConfirmPinInput('');
+    setPinSuccess(hasAppLock ? 'Screen lock PIN updated.' : 'Screen lock PIN enabled.');
+  };
+
+  const handleDisablePin = async () => {
+    setPinError(null);
+    setPinSuccess(null);
+
+    const validCurrent = await verifyPin(
+      currentPinInput,
+      settings.appLockPinHash,
+      settings.appLockPinSalt,
+    );
+    if (!validCurrent) {
+      setPinError('Enter your current PIN above to disable the screen lock.');
+      return;
+    }
+
+    removeAppLockPin();
+    setCurrentPinInput('');
+    setNewPinInput('');
+    setConfirmPinInput('');
+    setPinSuccess('Screen lock disabled.');
   };
 
   const canReset = resetInput === 'RESET';
@@ -355,6 +421,148 @@ export function SettingsPage() {
           )}
         </div>
       </form>
+
+      {/* Screen Lock (PIN) */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Lock className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                Screen Lock (Optional PIN)
+              </h2>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Shows a lock screen on app load and hides journal content until unlocked.
+            </p>
+          </div>
+          <span className="inline-flex items-center self-start rounded-md px-2.5 py-1 text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+            {hasAppLock ? 'Enabled' : 'Disabled'}
+          </span>
+        </div>
+
+        <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+          <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <p>
+            <span className="font-semibold">Screen lock only — not encryption.</span>{' '}
+            Your PIN is stored as a salted hash in settings to gate the UI on load, while localStorage data remains readable JSON on this device.
+          </p>
+        </div>
+
+        <form onSubmit={handleSavePin} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {hasAppLock && (
+              <div>
+                <label
+                  htmlFor="current-pin"
+                  className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+                >
+                  Current PIN
+                </label>
+                <input
+                  id="current-pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={8}
+                  value={currentPinInput}
+                  onChange={(e) => {
+                    setCurrentPinInput(e.target.value.replace(/\D/g, ''));
+                    if (pinError) setPinError(null);
+                  }}
+                  placeholder="Current PIN"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="new-pin"
+                className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+              >
+                {hasAppLock ? 'New PIN (4–8 digits)' : 'Set PIN (4–8 digits)'}
+              </label>
+              <input
+                id="new-pin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={8}
+                value={newPinInput}
+                onChange={(e) => {
+                  setNewPinInput(e.target.value.replace(/\D/g, ''));
+                  if (pinError) setPinError(null);
+                }}
+                placeholder="4–8 digits"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirm-pin"
+                className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+              >
+                Confirm PIN
+              </label>
+              <input
+                id="confirm-pin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={8}
+                value={confirmPinInput}
+                onChange={(e) => {
+                  setConfirmPinInput(e.target.value.replace(/\D/g, ''));
+                  if (pinError) setPinError(null);
+                }}
+                placeholder="Re-enter PIN"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          {pinError && (
+            <p className="text-xs font-medium text-red-600 dark:text-red-400">
+              {pinError}
+            </p>
+          )}
+          {pinSuccess && (
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              {pinSuccess}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
+            >
+              {hasAppLock ? 'Update PIN' : 'Enable Screen Lock'}
+            </button>
+            {hasAppLock && (
+              <>
+                <button
+                  type="button"
+                  onClick={lockApp}
+                  className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                >
+                  Lock Screen Now
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDisablePin}
+                  className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-800 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors whitespace-nowrap"
+                >
+                  Disable Lock
+                </button>
+              </>
+            )}
+          </div>
+        </form>
+      </div>
 
       {/* Storage Usage Meter */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">

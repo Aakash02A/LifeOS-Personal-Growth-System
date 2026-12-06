@@ -153,6 +153,43 @@ describe('dashboard scores service', () => {
     expect(withRealHealth.find((p) => p.id === 'health')?.score).toBe(25);
     expect(withRealHealth.find((p) => p.id === 'health')?.hint).toBe('1/4 targets');
     expect(computeOverallScore(withRealHealth)).toBe(63); // (100 + 25) / 2
+
+    // Real mindInputs integration computes Mental Health pillar & blends overall score
+    const withRealMind = computePillarScores({
+      date: '2026-12-06',
+      tasks,
+      habits: [habit],
+      habitLogs: logs,
+      mindInputs: {
+        moodLogs: [
+          {
+            id: '77777777-7777-4777-8777-777777777777',
+            date: '2026-12-06',
+            score: 4,
+            tags: ['calm'],
+            note: '',
+            createdAt: TS,
+            updatedAt: TS,
+          },
+        ],
+        journalEntries: [
+          {
+            id: '88888888-8888-4888-8888-888888888888',
+            date: '2026-12-06',
+            title: 'Note',
+            body: 'Focused',
+            tags: [],
+            createdAt: TS,
+            updatedAt: TS,
+          },
+        ],
+        meditations: [],
+      },
+    });
+    expect(withRealMind.find((p) => p.id === 'mind')?.isConfigured).toBe(true);
+    expect(withRealMind.find((p) => p.id === 'mind')?.score).toBe(67);
+    expect(withRealMind.find((p) => p.id === 'mind')?.hint).toBe('2/3 check-ins');
+    expect(computeOverallScore(withRealMind)).toBe(84); // (100 + 67) / 2
   });
 
   it('builds 7-day weekly performance series ending on referenceDate', () => {

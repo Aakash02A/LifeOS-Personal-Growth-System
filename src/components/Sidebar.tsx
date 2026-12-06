@@ -1,10 +1,10 @@
-import { Moon, Sun } from 'lucide-react';
+import { Lock, Moon, Sun } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { NAV_DESTINATIONS } from '../app/navigation';
 import { useSettings } from '../app/useSettings';
 
 export function Sidebar() {
-  const { settings, toggleTheme } = useSettings();
+  const { settings, toggleTheme, hasAppLock, lockApp } = useSettings();
   const isDark = settings.theme === 'dark';
 
   return (
@@ -41,7 +41,18 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800">
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1">
+        {hasAppLock && (
+          <button
+            type="button"
+            onClick={lockApp}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 whitespace-nowrap"
+          >
+            <Lock className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+            <span>Lock Screen</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={toggleTheme}

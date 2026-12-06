@@ -9,6 +9,10 @@ import {
   computePhysicalHealthScore,
   type HealthScoreInputs,
 } from '../../modules/health/services/healthScore';
+import {
+  computeMentalHealthScore,
+  type MindScoreInputs,
+} from '../../modules/mind/services/mindScore';
 import type { LocalDateString } from '../../types/common';
 
 export type PillarId = 'health' | 'mind' | 'learn' | 'money' | 'discipline';
@@ -29,6 +33,7 @@ export interface ScoreInputs {
   habits: Habit[];
   habitLogs: HabitLog[];
   healthInputs?: HealthScoreInputs;
+  mindInputs?: MindScoreInputs;
   healthScore?: number | null;
   mindScore?: number | null;
   learnScore?: number | null;
@@ -160,9 +165,25 @@ export function computePillarScores(inputs: ScoreInputs): PillarScore[] {
         inputs.healthScore,
       );
 
+  const mindBreakdown = inputs.mindInputs
+    ? computeMentalHealthScore(inputs.date, inputs.mindInputs)
+    : null;
+
+  const mindPillar: PillarScore = mindBreakdown
+    ? {
+        id: 'mind',
+        label: 'Mental Health',
+        shortLabel: 'Mind',
+        route: '/mind',
+        score: mindBreakdown.score,
+        isConfigured: true,
+        hint: `${mindBreakdown.metCount}/3 check-ins`,
+      }
+    : makeOptionalPillar('mind', 'Mental Health', 'Mind', '/mind', inputs.mindScore);
+
   return [
     healthPillar,
-    makeOptionalPillar('mind', 'Mental Health', 'Mind', '/mind', inputs.mindScore),
+    mindPillar,
     makeOptionalPillar('learn', 'Knowledge & Learning', 'Learn', '/learn', inputs.learnScore),
     makeOptionalPillar('money', 'Financial Management', 'Finance', '/money', inputs.moneyScore),
     {
@@ -190,6 +211,7 @@ export function computeWeeklyPerformance(
   habits: Habit[],
   habitLogs: HabitLog[],
   healthInputs?: HealthScoreInputs,
+  mindInputs?: MindScoreInputs,
 ): DailyPerformancePoint[] {
   const refObj = parseISO(referenceDate);
   const points: DailyPerformancePoint[] = [];
@@ -203,6 +225,7 @@ export function computeWeeklyPerformance(
       habits,
       habitLogs,
       healthInputs,
+      mindInputs,
     });
     const overallScore = computeOverallScore(pillars);
     const disciplinePillar = pillars.find((p) => p.id === 'discipline');

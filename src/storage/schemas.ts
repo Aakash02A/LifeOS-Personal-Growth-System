@@ -14,6 +14,12 @@ import {
   waterLogsArraySchema,
   workoutsArraySchema,
 } from '../modules/health/schemas';
+import {
+  journalEntriesArraySchema,
+  meditationsArraySchema,
+  moodLogsArraySchema,
+  stressActivitiesArraySchema,
+} from '../modules/mind/schemas';
 import type { UserSettings } from '../types/settings';
 import type { StorageKey, StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
@@ -44,6 +50,8 @@ export const settingsSchema = baseRecordSchema.extend({
   dailyCalorieTarget: z.number().int().min(500).max(10000).default(2200),
   dailyWaterTargetMl: z.number().int().min(250).max(10000).default(2500),
   dailySleepTargetHours: z.number().min(3).max(16).default(8),
+  appLockPinHash: z.string().min(32).max(128).nullable().default(null),
+  appLockPinSalt: z.string().min(8).max(128).nullable().default(null),
 });
 
 export const backupPayloadSchema = z.object({
@@ -71,6 +79,8 @@ export function createDefaultSettings(): UserSettings {
     dailyCalorieTarget: 2200,
     dailyWaterTargetMl: 2500,
     dailySleepTargetHours: 8,
+    appLockPinHash: null,
+    appLockPinSalt: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -88,6 +98,10 @@ const COLLECTION_SCHEMA_MAP: Partial<Record<StorageKey, z.ZodType<unknown>>> = {
   [STORAGE_KEYS.WATER_LOGS]: waterLogsArraySchema,
   [STORAGE_KEYS.SLEEP_LOGS]: sleepLogsArraySchema,
   [STORAGE_KEYS.BODY_METRICS]: bodyMetricsArraySchema,
+  [STORAGE_KEYS.MOOD_LOGS]: moodLogsArraySchema,
+  [STORAGE_KEYS.JOURNAL_ENTRIES]: journalEntriesArraySchema,
+  [STORAGE_KEYS.MEDITATIONS]: meditationsArraySchema,
+  [STORAGE_KEYS.STRESS_ACTIVITIES]: stressActivitiesArraySchema,
   [STORAGE_KEYS.TASKS]: tasksArraySchema,
   [STORAGE_KEYS.HABITS]: habitsArraySchema,
   [STORAGE_KEYS.HABIT_LOGS]: habitLogsArraySchema,

@@ -49,6 +49,27 @@ export const migrations: StorageMigration[] = [
       }
     },
   },
+  {
+    version: 3,
+    description: 'Add optional screen-lock PIN hash and salt fields to user settings',
+    migrate: (client) => {
+      if (client.hasKey(STORAGE_KEYS.SETTINGS)) {
+        const result = client.readResult(
+          STORAGE_KEYS.SETTINGS,
+          settingsSchema,
+          createDefaultSettings(),
+        );
+        if (!result.corrupted) {
+          client.set(STORAGE_KEYS.SETTINGS, settingsSchema, {
+            ...result.data,
+            appLockPinHash: result.data.appLockPinHash ?? null,
+            appLockPinSalt: result.data.appLockPinSalt ?? null,
+            updatedAt: getIsoTimestamp(),
+          });
+        }
+      }
+    },
+  },
 ];
 
 export interface MigrationRunResult {

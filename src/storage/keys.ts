@@ -2,7 +2,7 @@ import type { StorageKey } from '../types/storage';
 
 export const STORAGE_PREFIX = 'lifeos:' as const;
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // 5 MB approximate localStorage budget
 

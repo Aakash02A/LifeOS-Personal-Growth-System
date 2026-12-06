@@ -17,6 +17,8 @@ export function DashboardPage() {
     todayHabits,
     todayWaterMl,
     waterTargetMl,
+    todayMood,
+    todayMeditationMinutes,
     pillars,
     overallScore,
     weeklyPerformance,
@@ -26,6 +28,8 @@ export function DashboardPage() {
     exportBackup,
     addTodayTask,
     addWaterToday,
+    saveMoodToday,
+    logMeditationToday,
     toggleTaskStatus,
     toggleHabitToday,
   } = useDashboard();
@@ -70,7 +74,11 @@ export function DashboardPage() {
         <QuickLogBar
           todayWaterMl={todayWaterMl}
           waterTargetMl={waterTargetMl}
+          todayMood={todayMood}
+          todayMeditationMinutes={todayMeditationMinutes}
           onAddWater={addWaterToday}
+          onSaveMood={saveMoodToday}
+          onLogMeditation={logMeditationToday}
         />
       </header>
 

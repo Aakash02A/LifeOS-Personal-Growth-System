@@ -14,6 +14,7 @@ import type {
   StorageKey,
   StorageUsageReport,
 } from '../types/storage';
+import { generatePinSalt, hashPin, isValidPinFormat, verifyPin } from '../utils/pin';
 import { settingsService } from './settingsService';
 
 export interface SettingsContextValue {
@@ -21,6 +22,8 @@ export interface SettingsContextValue {
   usage: StorageUsageReport;
   lastExportAt: string | null;
   corruptedEntries: CorruptedEntry[];
+  isAppLocked: boolean;
+  hasAppLock: boolean;
   updateSettings: (patch: SettingsUpdateInput) => UserSettings;
   toggleTheme: () => void;
   refreshUsage: () => void;
@@ -30,6 +33,10 @@ export interface SettingsContextValue {
   resetAllData: () => void;
   resetCorruptedKeys: (keys: StorageKey[]) => void;
   downloadRawDiagnostic: () => void;
+  unlockApp: (pin: string) => Promise<boolean>;
+  lockApp: () => void;
+  setAppLockPin: (pin: string) => Promise<void>;
+  removeAppLockPin: () => void;
 }
 
 export const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -39,6 +46,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settingsService.initialize();
     return settingsService.getSettings();
   });
+
+  const [isAppLocked, setIsAppLocked] = useState<boolean>(() =>
+    Boolean(settings.appLockPinHash),
+  );
 
   const [usage, setUsage] = useState<StorageUsageReport>(() => settingsService.getUsage());
   const [lastExportAt, setLastExportAt] = useState<string | null>(() =>
@@ -101,11 +112,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setUsage(settingsService.getUsage());
     setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
+    if (!nextSettings.appLockPinHash) {
+      setIsAppLocked(false);
+    }
   }, []);
 
   const resetAllData = useCallback(() => {
     const fresh = settingsService.resetAllData();
     setSettings(fresh);
+    setIsAppLocked(false);
     setUsage(settingsService.getUsage());
     setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
@@ -113,7 +128,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const resetCorruptedKeys = useCallback((keys: StorageKey[]) => {
     settingsService.resetCorruptedKeys(keys);
-    setSettings(settingsService.getSettings());
+    const current = settingsService.getSettings();
+    setSettings(current);
+    setIsAppLocked(Boolean(current.appLockPinHash));
     setUsage(settingsService.getUsage());
     setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
@@ -123,12 +140,55 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settingsService.downloadRawDiagnostic(corruptedEntries);
   }, [corruptedEntries]);
 
+  const unlockApp = useCallback(
+    async (pin: string) => {
+      const ok = await verifyPin(
+        pin,
+        settings.appLockPinHash,
+        settings.appLockPinSalt,
+      );
+      if (ok) {
+        setIsAppLocked(false);
+      }
+      return ok;
+    },
+    [settings.appLockPinHash, settings.appLockPinSalt],
+  );
+
+  const lockApp = useCallback(() => {
+    if (settings.appLockPinHash) {
+      setIsAppLocked(true);
+    }
+  }, [settings.appLockPinHash]);
+
+  const setAppLockPin = useCallback(
+    async (pin: string) => {
+      if (!isValidPinFormat(pin)) {
+        throw new Error('PIN must be 4 to 8 digits.');
+      }
+      const salt = generatePinSalt();
+      const hash = await hashPin(pin, salt);
+      updateSettings({ appLockPinHash: hash, appLockPinSalt: salt });
+      setIsAppLocked(false);
+    },
+    [updateSettings],
+  );
+
+  const removeAppLockPin = useCallback(() => {
+    updateSettings({ appLockPinHash: null, appLockPinSalt: null });
+    setIsAppLocked(false);
+  }, [updateSettings]);
+
+  const hasAppLock = Boolean(settings.appLockPinHash && settings.appLockPinSalt);
+
   const value = useMemo<SettingsContextValue>(
     () => ({
       settings,
       usage,
       lastExportAt,
       corruptedEntries,
+      isAppLocked,
+      hasAppLock,
       updateSettings,
       toggleTheme,
       refreshUsage,
@@ -138,12 +198,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       resetAllData,
       resetCorruptedKeys,
       downloadRawDiagnostic,
+      unlockApp,
+      lockApp,
+      setAppLockPin,
+      removeAppLockPin,
     }),
     [
       settings,
       usage,
       lastExportAt,
       corruptedEntries,
+      isAppLocked,
+      hasAppLock,
       updateSettings,
       toggleTheme,
       refreshUsage,
@@ -153,6 +219,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       resetAllData,
       resetCorruptedKeys,
       downloadRawDiagnostic,
+      unlockApp,
+      lockApp,
+      setAppLockPin,
+      removeAppLockPin,
     ],
   );
 
