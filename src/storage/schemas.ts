@@ -27,6 +27,7 @@ export const collectionArraySchema = z.array(collectionRecordSchema);
 export const metaSchema = z.object({
   schemaVersion: z.number().int().min(1),
   updatedAt: isoStringSchema,
+  lastExportAt: isoStringSchema.nullable().optional(),
 });
 
 export const settingsSchema = baseRecordSchema.extend({
@@ -46,6 +47,7 @@ export function createDefaultMeta(): StorageMeta {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     updatedAt: getIsoTimestamp(),
+    lastExportAt: null,
   };
 }
 

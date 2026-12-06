@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest';
+import type { Goal, Habit, HabitLog, Task } from '../../modules/discipline/types';
+import {
+  computeDisciplineScore,
+  computeOverallScore,
+  computePillarScores,
+  computeWeeklyPerformance,
+  getGreetingForHour,
+  getUpcomingGoals,
+  isBackupReminderDue,
+} from './scores';
+
+const TS = '2026-12-06T09:00:00.000Z';
+
+function makeTask(overrides: Partial<Task>): Task {
+  return {
+    id: crypto.randomUUID(),
+    title: 'Sample task',
+    priority: 'medium',
+    dueDate: '2026-12-06',
+    status: 'todo',
+    goalId: null,
+    createdAt: TS,
+    updatedAt: TS,
+    ...overrides,
+  };
+}
+
+function makeHabit(overrides: Partial<Habit>): Habit {
+  return {
+    id: crypto.randomUUID(),
+    name: 'Sample habit',
+    frequencyType: 'daily',
+    weeklyTarget: 7,
+    weekdays: [],
+    createdAt: TS,
+    updatedAt: TS,
+    ...overrides,
+  };
+}
+
+describe('dashboard scores service', () => {
+  it('computes Discipline score as (tasks ratio + habits ratio) / 2', () => {
+    const habit1 = makeHabit({ id: '11111111-1111-4111-8111-111111111111' });
+    const habit2 = makeHabit({ id: '22222222-2222-4222-8222-222222222222' });
+    // Weekday-only habit NOT scheduled on Sunday 2026-12-06 (Mon=1)
+    const monHabit = makeHabit({
+      id: '33333333-3333-4333-8333-333333333333',
+      frequencyType: 'specific_weekdays',
+      weekdays: [1],
+    });
+
+    const tasks: Task[] = [
+      makeTask({ dueDate: '2026-12-06', status: 'done' }),
+      makeTask({ dueDate: '2026-12-06', status: 'todo' }),
+      makeTask({ dueDate: '2026-12-07', status: 'done' }), // Future day, excluded
+    ];
+
+    const habitLogs: HabitLog[] = [
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        habitId: habit1.id,
+        date: '2026-12-06',
+        completed: true,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: '55555555-5555-4555-8555-555555555555',
+        habitId: habit2.id,
+        date: '2026-12-06',
+        completed: false,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+
+    // Tasks ratio = 1/2 = 0.5, Habits ratio = 1/2 = 0.5 => average = 0.5 => 50
+    const breakdown = computeDisciplineScore(
+      '2026-12-06',
+      tasks,
+      [habit1, habit2, monHabit],
+      habitLogs,
+    );
+    expect(breakdown.tasksDone).toBe(1);
+    expect(breakdown.tasksTotal).toBe(2);
+    expect(breakdown.habitsDone).toBe(1);
+    expect(breakdown.habitsTotal).toBe(2);
+    expect(breakdown.score).toBe(50);
+  });
+
+  it('returns 0 with set up hint for unconfigured pillars and averages configured pillars', () => {
+    const tasks = [makeTask({ dueDate: '2026-12-06', status: 'done' })];
+    const habit = makeHabit({ id: '11111111-1111-4111-8111-111111111111' });
+    const logs: HabitLog[] = [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        habitId: habit.id,
+        date: '2026-12-06',
+        completed: true,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+
+    const pillars = computePillarScores({
+      date: '2026-12-06',
+      tasks,
+      habits: [habit],
+      habitLogs: logs,
+    });
+
+    expect(pillars).toHaveLength(5);
+    expect(pillars.filter((p) => !p.isConfigured)).toHaveLength(4);
+    expect(pillars.find((p) => p.id === 'health')?.score).toBe(0);
+    expect(pillars.find((p) => p.id === 'health')?.hint).toBe('Set up');
+    expect(pillars.find((p) => p.id === 'discipline')?.score).toBe(100);
+    expect(computeOverallScore(pillars)).toBe(100);
+
+    // Plugging in an additional pillar score works without modifying UI or overall formula
+    const withHealth = computePillarScores({
+      date: '2026-12-06',
+      tasks,
+      habits: [habit],
+      habitLogs: logs,
+      healthScore: 60,
+    });
+    expect(computeOverallScore(withHealth)).toBe(80);
+  });
+
+  it('builds 7-day weekly performance series ending on referenceDate', () => {
+    const habit = makeHabit({ id: '11111111-1111-4111-8111-111111111111' });
+    const tasks = [
+      makeTask({ dueDate: '2026-12-04', status: 'done' }),
+      makeTask({ dueDate: '2026-12-06', status: 'done' }),
+    ];
+    const logs: HabitLog[] = [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        habitId: habit.id,
+        date: '2026-12-06',
+        completed: true,
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+
+    const series = computeWeeklyPerformance('2026-12-06', tasks, [habit], logs);
+    expect(series).toHaveLength(7);
+    expect(series[0].date).toBe('2026-11-30');
+    expect(series[6].date).toBe('2026-12-06');
+    expect(series.find((p) => p.date === '2026-12-04')?.overallScore).toBe(50);
+    expect(series.find((p) => p.date === '2026-12-06')?.overallScore).toBe(100);
+  });
+
+  it('filters upcoming active goals, computes greeting, and checks 14-day backup reminder', () => {
+    expect(getGreetingForHour(8)).toBe('Good morning');
+    expect(getGreetingForHour(14)).toBe('Good afternoon');
+    expect(getGreetingForHour(20)).toBe('Good evening');
+
+    const goals: Goal[] = [
+      {
+        id: '1',
+        title: 'Past goal',
+        description: '',
+        targetDate: '2026-12-01',
+        milestones: [],
+        status: 'active',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: '2',
+        title: 'Done goal',
+        description: '',
+        targetDate: '2026-12-10',
+        milestones: [],
+        status: 'completed',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: '3',
+        title: 'Goal C',
+        description: '',
+        targetDate: '2026-12-25',
+        milestones: [],
+        status: 'active',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: '4',
+        title: 'Goal A',
+        description: '',
+        targetDate: '2026-12-08',
+        milestones: [],
+        status: 'active',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: '5',
+        title: 'Goal B',
+        description: '',
+        targetDate: '2026-12-15',
+        milestones: [],
+        status: 'active',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+      {
+        id: '6',
+        title: 'Goal D',
+        description: '',
+        targetDate: '2026-12-30',
+        milestones: [],
+        status: 'active',
+        createdAt: TS,
+        updatedAt: TS,
+      },
+    ];
+
+    const upcoming = getUpcomingGoals(goals, '2026-12-06', 3);
+    expect(upcoming.map((g) => g.title)).toEqual(['Goal A', 'Goal B', 'Goal C']);
+
+    const ref = new Date('2026-12-20T12:00:00.000Z');
+    expect(isBackupReminderDue('2026-12-10T12:00:00.000Z', TS, true, ref)).toBe(false);
+    expect(isBackupReminderDue('2026-12-05T12:00:00.000Z', TS, true, ref)).toBe(true);
+    expect(isBackupReminderDue(null, '2026-12-01T12:00:00.000Z', false, ref)).toBe(false);
+    expect(isBackupReminderDue(null, '2026-12-01T12:00:00.000Z', true, ref)).toBe(true);
+  });
+});

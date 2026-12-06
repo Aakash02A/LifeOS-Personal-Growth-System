@@ -58,6 +58,11 @@ export const settingsService = {
     return getStorageUsage(storageClient);
   },
 
+  getLastExportAt(): string | null {
+    const meta = storageClient.get(STORAGE_KEYS.META, metaSchema, createDefaultMeta());
+    return meta.lastExportAt ?? null;
+  },
+
   exportBackup(): BackupPayload {
     return exportAll(storageClient);
   },

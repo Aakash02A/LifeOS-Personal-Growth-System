@@ -19,6 +19,7 @@ import { settingsService } from './settingsService';
 export interface SettingsContextValue {
   settings: UserSettings;
   usage: StorageUsageReport;
+  lastExportAt: string | null;
   corruptedEntries: CorruptedEntry[];
   updateSettings: (patch: SettingsUpdateInput) => UserSettings;
   toggleTheme: () => void;
@@ -40,6 +41,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   });
 
   const [usage, setUsage] = useState<StorageUsageReport>(() => settingsService.getUsage());
+  const [lastExportAt, setLastExportAt] = useState<string | null>(() =>
+    settingsService.getLastExportAt(),
+  );
   const [corruptedEntries, setCorruptedEntries] = useState<CorruptedEntry[]>(() =>
     settingsService.getCorruptedEntries(),
   );
@@ -83,6 +87,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const exportBackup = useCallback(() => {
     settingsService.exportBackup();
+    setLastExportAt(settingsService.getLastExportAt());
+    setUsage(settingsService.getUsage());
   }, []);
 
   const previewImport = useCallback(async (file: File) => {
@@ -93,6 +99,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const nextSettings = settingsService.applyImportPreview(preview, mode);
     setSettings(nextSettings);
     setUsage(settingsService.getUsage());
+    setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
   }, []);
 
@@ -100,6 +107,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const fresh = settingsService.resetAllData();
     setSettings(fresh);
     setUsage(settingsService.getUsage());
+    setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
   }, []);
 
@@ -107,6 +115,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settingsService.resetCorruptedKeys(keys);
     setSettings(settingsService.getSettings());
     setUsage(settingsService.getUsage());
+    setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
   }, []);
 
@@ -118,6 +127,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     () => ({
       settings,
       usage,
+      lastExportAt,
       corruptedEntries,
       updateSettings,
       toggleTheme,
@@ -132,6 +142,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [
       settings,
       usage,
+      lastExportAt,
       corruptedEntries,
       updateSettings,
       toggleTheme,

@@ -1,0 +1,223 @@
+import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns';
+import type {
+  Goal,
+  Habit,
+  HabitLog,
+  Task,
+} from '../../modules/discipline/types';
+import type { LocalDateString } from '../../types/common';
+
+export type PillarId = 'health' | 'mind' | 'learn' | 'money' | 'discipline';
+
+export interface PillarScore {
+  id: PillarId;
+  label: string;
+  shortLabel: string;
+  route: string;
+  score: number;
+  isConfigured: boolean;
+  hint: string;
+}
+
+export interface ScoreInputs {
+  date: LocalDateString;
+  tasks: Task[];
+  habits: Habit[];
+  habitLogs: HabitLog[];
+  healthScore?: number | null;
+  mindScore?: number | null;
+  learnScore?: number | null;
+  moneyScore?: number | null;
+}
+
+export interface DailyPerformancePoint {
+  date: LocalDateString;
+  label: string;
+  fullLabel: string;
+  overallScore: number;
+  disciplineScore: number;
+}
+
+export interface DisciplineScoreBreakdown {
+  score: number;
+  tasksDone: number;
+  tasksTotal: number;
+  habitsDone: number;
+  habitsTotal: number;
+}
+
+function clampScore(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+export function isHabitScheduledOnDate(
+  habit: Pick<Habit, 'frequencyType' | 'weekdays'>,
+  date: LocalDateString,
+): boolean {
+  if (habit.frequencyType === 'daily' || habit.frequencyType === 'weekly_target') {
+    return true;
+  }
+  const dayOfWeek = parseISO(date).getDay();
+  return habit.weekdays.includes(dayOfWeek);
+}
+
+/**
+ * Discipline score = ((tasks completed ratio + habits completed ratio) / 2) * 100.
+ */
+export function computeDisciplineScore(
+  date: LocalDateString,
+  tasks: Task[],
+  habits: Habit[],
+  habitLogs: HabitLog[],
+): DisciplineScoreBreakdown {
+  const tasksDue = tasks.filter((t) => t.dueDate === date);
+  const tasksTotal = tasksDue.length;
+  const tasksDone = tasksDue.filter((t) => t.status === 'done').length;
+  const taskRatio = tasksTotal > 0 ? tasksDone / tasksTotal : 0;
+
+  const scheduledHabits = habits.filter((h) => isHabitScheduledOnDate(h, date));
+  const habitsTotal = scheduledHabits.length;
+  const completedIds = new Set(
+    habitLogs
+      .filter((log) => log.date === date && log.completed)
+      .map((log) => log.habitId),
+  );
+  const habitsDone = scheduledHabits.filter((h) => completedIds.has(h.id)).length;
+  const habitRatio = habitsTotal > 0 ? habitsDone / habitsTotal : 0;
+
+  const score = clampScore(((taskRatio + habitRatio) / 2) * 100);
+
+  return {
+    score,
+    tasksDone,
+    tasksTotal,
+    habitsDone,
+    habitsTotal,
+  };
+}
+
+export function computePillarScores(inputs: ScoreInputs): PillarScore[] {
+  const discipline = computeDisciplineScore(
+    inputs.date,
+    inputs.tasks,
+    inputs.habits,
+    inputs.habitLogs,
+  );
+
+  const makeOptionalPillar = (
+    id: Exclude<PillarId, 'discipline'>,
+    label: string,
+    shortLabel: string,
+    route: string,
+    externalScore: number | null | undefined,
+  ): PillarScore => {
+    if (externalScore !== null && externalScore !== undefined) {
+      return {
+        id,
+        label,
+        shortLabel,
+        route,
+        score: clampScore(externalScore),
+        isConfigured: true,
+        hint: 'Active',
+      };
+    }
+    return {
+      id,
+      label,
+      shortLabel,
+      route,
+      score: 0,
+      isConfigured: false,
+      hint: 'Set up',
+    };
+  };
+
+  return [
+    makeOptionalPillar('health', 'Physical Health', 'Health', '/health', inputs.healthScore),
+    makeOptionalPillar('mind', 'Mental Health', 'Mind', '/mind', inputs.mindScore),
+    makeOptionalPillar('learn', 'Knowledge & Learning', 'Learn', '/learn', inputs.learnScore),
+    makeOptionalPillar('money', 'Financial Management', 'Finance', '/money', inputs.moneyScore),
+    {
+      id: 'discipline',
+      label: 'Discipline & Consistency',
+      shortLabel: 'Discipline',
+      route: '/discipline',
+      score: discipline.score,
+      isConfigured: true,
+      hint: `${discipline.tasksDone}/${discipline.tasksTotal} tasks · ${discipline.habitsDone}/${discipline.habitsTotal} habits`,
+    },
+  ];
+}
+
+export function computeOverallScore(pillars: PillarScore[]): number {
+  const configured = pillars.filter((p) => p.isConfigured);
+  if (configured.length === 0) return 0;
+  const total = configured.reduce((sum, p) => sum + p.score, 0);
+  return clampScore(total / configured.length);
+}
+
+export function computeWeeklyPerformance(
+  referenceDate: LocalDateString,
+  tasks: Task[],
+  habits: Habit[],
+  habitLogs: HabitLog[],
+): DailyPerformancePoint[] {
+  const refObj = parseISO(referenceDate);
+  const points: DailyPerformancePoint[] = [];
+
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const dayObj = subDays(refObj, offset);
+    const dayStr = format(dayObj, 'yyyy-MM-dd');
+    const pillars = computePillarScores({
+      date: dayStr,
+      tasks,
+      habits,
+      habitLogs,
+    });
+    const overallScore = computeOverallScore(pillars);
+    const disciplinePillar = pillars.find((p) => p.id === 'discipline');
+
+    points.push({
+      date: dayStr,
+      label: format(dayObj, 'EEE'),
+      fullLabel: format(dayObj, 'MMM d'),
+      overallScore,
+      disciplineScore: disciplinePillar?.score ?? 0,
+    });
+  }
+
+  return points;
+}
+
+export function getGreetingForHour(hour: number): string {
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function getUpcomingGoals(
+  goals: Goal[],
+  today: LocalDateString,
+  limit = 3,
+): Goal[] {
+  return goals
+    .filter((g) => g.status === 'active' && g.targetDate >= today)
+    .sort((a, b) => a.targetDate.localeCompare(b.targetDate))
+    .slice(0, limit);
+}
+
+export function isBackupReminderDue(
+  lastExportAt: string | null | undefined,
+  settingsCreatedAt: string,
+  hasAnyUserData: boolean,
+  referenceDate: Date = new Date(),
+): boolean {
+  if (lastExportAt) {
+    return differenceInCalendarDays(referenceDate, parseISO(lastExportAt)) > 14;
+  }
+  if (!hasAnyUserData) {
+    return false;
+  }
+  return differenceInCalendarDays(referenceDate, parseISO(settingsCreatedAt)) > 14;
+}

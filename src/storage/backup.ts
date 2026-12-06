@@ -73,6 +73,12 @@ export function exportAll(client: StorageClient = storageClient): BackupPayload 
     URL.revokeObjectURL(url);
   }
 
+  client.update(STORAGE_KEYS.META, metaSchema, createDefaultMeta(), (meta) => ({
+    ...meta,
+    lastExportAt: payload.exportedAt,
+    updatedAt: payload.exportedAt,
+  }));
+
   return payload;
 }
 

@@ -70,11 +70,16 @@ export function runMigrations(client: StorageClient = storageClient): MigrationR
 
   const appliedVersions: number[] = [];
 
+  const existingLastExportAt = client.hasKey(STORAGE_KEYS.META)
+    ? client.get(STORAGE_KEYS.META, metaSchema, defaultMeta).lastExportAt ?? null
+    : null;
+
   for (const step of pending) {
     step.migrate(client);
     client.set(STORAGE_KEYS.META, metaSchema, {
       schemaVersion: step.version,
       updatedAt: getIsoTimestamp(),
+      lastExportAt: existingLastExportAt,
     });
     appliedVersions.push(step.version);
   }

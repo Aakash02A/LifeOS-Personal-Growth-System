@@ -3,6 +3,7 @@ export type StorageKey = `lifeos:${string}`;
 export interface StorageMeta {
   schemaVersion: number;
   updatedAt: string;
+  lastExportAt?: string | null;
 }
 
 export interface CorruptedEntry {
