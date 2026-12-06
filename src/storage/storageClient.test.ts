@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest';
+import {
+  STORAGE_KEYS,
+  STORAGE_QUOTA_BYTES,
+  StorageValidationError,
+  applyImport,
+  collectionArraySchema,
+  createBackupPayload,
+  createDefaultSettings,
+  createMemoryStorageBackend,
+  createStorageClient,
+  getStorageUsage,
+  metaSchema,
+  previewImportText,
+  runMigrations,
+  settingsSchema,
+} from './index';
+import { generateId } from '../utils/id';
+
+describe('storageClient & storage module', () => {
+  it('supports set, get, update, and remove with Zod validation', () => {
+    const backend = createMemoryStorageBackend();
+    const client = createStorageClient(backend);
+
+    const taskId = generateId();
+    const now = new Date().toISOString();
+
+    // Missing key returns fallback without recording corruption
+    const initial = client.get(STORAGE_KEYS.TASKS, collectionArraySchema, []);
+    expect(initial).toEqual([]);
+    expect(client.getCorruptedEntries()).toHaveLength(0);
+
+    // Set valid collection
+    client.set(STORAGE_KEYS.TASKS, collectionArraySchema, [
+      { id: taskId, title: 'Morning run', done: false, createdAt: now, updatedAt: now },
+    ]);
+    expect(client.get(STORAGE_KEYS.TASKS, collectionArraySchema, [])).toHaveLength(1);
+
+    // Update collection
+    client.update(STORAGE_KEYS.TASKS, collectionArraySchema, [], (tasks) => [
+      ...tasks,
+      { id: generateId(), title: 'Read 20 pages', done: true, createdAt: now, updatedAt: now },
+    ]);
+    expect(client.get(STORAGE_KEYS.TASKS, collectionArraySchema, [])).toHaveLength(2);
+
+    // Invalid write throws StorageValidationError and leaves prior data untouched
+    expect(() =>
+      client.set(STORAGE_KEYS.TASKS, collectionArraySchema, [
+        { id: 'not-a-uuid', createdAt: now, updatedAt: now },
+      ]),
+    ).toThrow(StorageValidationError);
+    expect(client.get(STORAGE_KEYS.TASKS, collectionArraySchema, [])).toHaveLength(2);
+
+    // Remove key
+    client.remove(STORAGE_KEYS.TASKS);
+    expect(client.hasKey(STORAGE_KEYS.TASKS)).toBe(false);
+    expect(client.get(STORAGE_KEYS.TASKS, collectionArraySchema, [])).toEqual([]);
+  });
+
+  it('recovers safely from malformed JSON and schema-corrupted data without crashing', () => {
+    const backend = createMemoryStorageBackend();
+    const client = createStorageClient(backend);
+
+    // Corrupt JSON
+    backend.setItem(STORAGE_KEYS.TASKS, '{broken-json');
+    const tasksFallback = client.get(STORAGE_KEYS.TASKS, collectionArraySchema, []);
+    expect(tasksFallback).toEqual([]);
+    expect(client.getCorruptedEntries()).toHaveLength(1);
+    expect(client.getCorruptedEntries()[0]?.key).toBe(STORAGE_KEYS.TASKS);
+
+    // Corrupt schema shape
+    backend.setItem(
+      STORAGE_KEYS.SETTINGS,
+      JSON.stringify({ id: 'bad-id', profileName: '', theme: 'neon' }),
+    );
+    const defaultSettings = createDefaultSettings();
+    const settingsResult = client.readResult(
+      STORAGE_KEYS.SETTINGS,
+      settingsSchema,
+      defaultSettings,
+    );
+    expect(settingsResult.corrupted).toBe(true);
+    expect(settingsResult.data).toEqual(defaultSettings);
+    expect(client.getCorruptedEntries()).toHaveLength(2);
+
+    // Resetting corrupted key clears corruption entry
+    client.resetCorruptedKey(STORAGE_KEYS.TASKS, collectionArraySchema, []);
+    expect(client.getCorruptedEntries()).toHaveLength(1);
+  });
+
+  it('runs v1 migrations to initialize meta and default settings', () => {
+    const backend = createMemoryStorageBackend();
+    const client = createStorageClient(backend);
+
+    const result = runMigrations(client);
+    expect(result.corrupted).toBe(false);
+    expect(result.currentVersion).toBe(1);
+    expect(result.appliedVersions).toEqual([1]);
+
+    const meta = client.get(STORAGE_KEYS.META, metaSchema, {
+      schemaVersion: 0,
+      updatedAt: '',
+    });
+    expect(meta.schemaVersion).toBe(1);
+
+    const settings = client.get(
+      STORAGE_KEYS.SETTINGS,
+      settingsSchema,
+      createDefaultSettings(),
+    );
+    expect(settings.profileName).toBe('Personal');
+    expect(settings.theme).toBe('light');
+    expect(settings.weekStartDay).toBe('monday');
+
+    // Re-running migrations is a no-op
+    const secondRun = runMigrations(client);
+    expect(secondRun.appliedVersions).toEqual([]);
+  });
+
+  it('performs an export and import round trip with Replace and Merge modes', () => {
+    const sourceBackend = createMemoryStorageBackend();
+    const sourceClient = createStorageClient(sourceBackend);
+    runMigrations(sourceClient);
+
+    const now = '2026-12-06T10:00:00.000Z';
+    const sharedId = generateId();
+    const onlyInBackupId = generateId();
+
+    sourceClient.update(STORAGE_KEYS.SETTINGS, settingsSchema, createDefaultSettings(), (s) => ({
+      ...s,
+      profileName: 'Alex',
+      theme: 'dark' as const,
+      weekStartDay: 'sunday' as const,
+      updatedAt: now,
+    }));
+
+    sourceClient.set(STORAGE_KEYS.HABITS, collectionArraySchema, [
+      { id: sharedId, name: 'Meditate (Updated)', createdAt: now, updatedAt: '2026-12-06T12:00:00.000Z' },
+      { id: onlyInBackupId, name: 'Read 30m', createdAt: now, updatedAt: now },
+    ]);
+
+    const backup = createBackupPayload(sourceClient);
+    const jsonText = JSON.stringify(backup);
+
+    // Target storage has existing local data
+    const targetBackend = createMemoryStorageBackend();
+    const targetClient = createStorageClient(targetBackend);
+    runMigrations(targetClient);
+
+    const onlyLocalId = generateId();
+    targetClient.set(STORAGE_KEYS.HABITS, collectionArraySchema, [
+      { id: sharedId, name: 'Meditate (Old)', createdAt: now, updatedAt: '2026-12-06T08:00:00.000Z' },
+      { id: onlyLocalId, name: 'Walk 8k steps', createdAt: now, updatedAt: now },
+    ]);
+
+    // Preview & Merge
+    const preview = previewImportText(jsonText, targetClient);
+    expect(preview.warnings).toHaveLength(0);
+
+    applyImport(preview, 'merge', targetClient);
+    const mergedHabits = targetClient.get(STORAGE_KEYS.HABITS, collectionArraySchema, []);
+    expect(mergedHabits).toHaveLength(3);
+    expect(mergedHabits.find((h) => h.id === sharedId)?.name).toBe('Meditate (Updated)');
+    expect(mergedHabits.find((h) => h.id === onlyLocalId)?.name).toBe('Walk 8k steps');
+    expect(mergedHabits.find((h) => h.id === onlyInBackupId)?.name).toBe('Read 30m');
+
+    const mergedSettings = targetClient.get(
+      STORAGE_KEYS.SETTINGS,
+      settingsSchema,
+      createDefaultSettings(),
+    );
+    expect(mergedSettings.profileName).toBe('Alex');
+    expect(mergedSettings.theme).toBe('dark');
+
+    // Replace mode removes local-only records
+    applyImport(preview, 'replace', targetClient);
+    const replacedHabits = targetClient.get(STORAGE_KEYS.HABITS, collectionArraySchema, []);
+    expect(replacedHabits).toHaveLength(2);
+    expect(replacedHabits.find((h) => h.id === onlyLocalId)).toBeUndefined();
+  });
+
+  it('rejects malformed backup payloads and reports storage usage against 5 MB', () => {
+    const backend = createMemoryStorageBackend();
+    const client = createStorageClient(backend);
+    runMigrations(client);
+
+    expect(() => previewImportText('{"app":"OtherApp"}', client)).toThrow(
+      /Invalid backup format/i,
+    );
+
+    const usage = getStorageUsage(client);
+    expect(usage.quotaBytes).toBe(STORAGE_QUOTA_BYTES);
+    expect(usage.usedBytes).toBeGreaterThan(0);
+    expect(usage.percentUsed).toBeGreaterThan(0);
+    expect(usage.keys.some((k) => k.key === STORAGE_KEYS.META)).toBe(true);
+  });
+});

@@ -1,0 +1,53 @@
+export type StorageKey = `lifeos:${string}`;
+
+export interface StorageMeta {
+  schemaVersion: number;
+  updatedAt: string;
+}
+
+export interface CorruptedEntry {
+  key: StorageKey;
+  rawValue: string;
+  error: string;
+  detectedAt: string;
+}
+
+export interface KeyUsageEntry {
+  key: StorageKey;
+  label: string;
+  bytes: number;
+}
+
+export interface StorageUsageReport {
+  usedBytes: number;
+  quotaBytes: number;
+  percentUsed: number;
+  keys: KeyUsageEntry[];
+}
+
+export type ImportMode = 'replace' | 'merge';
+
+export interface BackupPayload {
+  app: 'LifeOS Local Edition';
+  schemaVersion: number;
+  exportedAt: string;
+  data: Record<string, unknown>;
+}
+
+export interface ImportCollectionSummary {
+  key: StorageKey;
+  label: string;
+  kind: 'collection' | 'settings' | 'meta';
+  incomingCount: number;
+  existingCount: number;
+  valid: boolean;
+  error?: string;
+}
+
+export interface ImportPreview {
+  schemaVersion: number;
+  exportedAt: string;
+  summaries: ImportCollectionSummary[];
+  validData: Record<string, unknown>;
+  warnings: string[];
+}

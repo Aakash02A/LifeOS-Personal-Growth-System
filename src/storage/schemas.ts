@@ -1,0 +1,98 @@
+import { z } from 'zod';
+import type { UserSettings } from '../types/settings';
+import type { StorageKey, StorageMeta } from '../types/storage';
+import { getIsoTimestamp } from '../utils/date';
+import { generateId } from '../utils/id';
+import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS } from './keys';
+
+export const isoStringSchema = z
+  .string()
+  .min(1)
+  .refine((val) => !Number.isNaN(Date.parse(val)), {
+    message: 'Expected a valid ISO date string',
+  });
+
+export const uuidSchema = z.uuid();
+
+export const baseRecordSchema = z.object({
+  id: uuidSchema,
+  createdAt: isoStringSchema,
+  updatedAt: isoStringSchema,
+});
+
+export const collectionRecordSchema = z.looseObject({
+  id: uuidSchema,
+  createdAt: isoStringSchema,
+  updatedAt: isoStringSchema,
+});
+
+export const collectionArraySchema = z.array(collectionRecordSchema);
+
+export const metaSchema = z.object({
+  schemaVersion: z.number().int().min(1),
+  updatedAt: isoStringSchema,
+});
+
+export const settingsSchema = baseRecordSchema.extend({
+  profileName: z.string().trim().min(1, 'Profile name is required').max(80),
+  theme: z.enum(['light', 'dark']),
+  weekStartDay: z.enum(['monday', 'sunday']),
+});
+
+export const backupPayloadSchema = z.object({
+  app: z.literal('LifeOS Local Edition'),
+  schemaVersion: z.number().int().min(1),
+  exportedAt: isoStringSchema,
+  data: z.record(z.string(), z.unknown()),
+});
+
+export function createDefaultMeta(): StorageMeta {
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    updatedAt: getIsoTimestamp(),
+  };
+}
+
+export function createDefaultSettings(): UserSettings {
+  const now = getIsoTimestamp();
+  return {
+    id: generateId(),
+    profileName: 'Personal',
+    theme: 'light',
+    weekStartDay: 'monday',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export interface KeySchemaDescriptor {
+  kind: 'meta' | 'settings' | 'collection';
+  schema: z.ZodType<unknown>;
+  fallback: () => unknown;
+}
+
+export function getSchemaForKey(key: StorageKey): KeySchemaDescriptor | null {
+  if (key === STORAGE_KEYS.META) {
+    return {
+      kind: 'meta',
+      schema: metaSchema,
+      fallback: createDefaultMeta,
+    };
+  }
+  if (key === STORAGE_KEYS.SETTINGS) {
+    return {
+      kind: 'settings',
+      schema: settingsSchema,
+      fallback: createDefaultSettings,
+    };
+  }
+  const knownKeys = Object.values(STORAGE_KEYS) as StorageKey[];
+  if (knownKeys.includes(key)) {
+    return {
+      kind: 'collection',
+      schema: collectionArraySchema,
+      fallback: () => [],
+    };
+  }
+  return null;
+}

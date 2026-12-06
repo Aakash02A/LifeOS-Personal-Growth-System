@@ -1,0 +1,101 @@
+import type { StorageMeta } from '../types/storage';
+import { getIsoTimestamp } from '../utils/date';
+import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS } from './keys';
+import {
+  createDefaultMeta,
+  createDefaultSettings,
+  getSchemaForKey,
+  metaSchema,
+  settingsSchema,
+} from './schemas';
+import { storageClient, type StorageClient } from './storageClient';
+
+export interface StorageMigration {
+  version: number;
+  description: string;
+  migrate: (client: StorageClient) => void;
+}
+
+export const migrations: StorageMigration[] = [
+  {
+    version: 1,
+    description: 'Initialize LifeOS schema v1 metadata and default user settings',
+    migrate: (client) => {
+      // Ensure settings exist (only initialize if missing; preserve valid user settings)
+      if (!client.hasKey(STORAGE_KEYS.SETTINGS)) {
+        client.set(STORAGE_KEYS.SETTINGS, settingsSchema, createDefaultSettings());
+      } else {
+        // Validate existing settings so corruption is surfaced rather than overwritten
+        client.readResult(STORAGE_KEYS.SETTINGS, settingsSchema, createDefaultSettings());
+      }
+    },
+  },
+];
+
+export interface MigrationRunResult {
+  previousVersion: number;
+  currentVersion: number;
+  appliedVersions: number[];
+  corrupted: boolean;
+}
+
+/**
+ * Checks lifeos:meta and executes any pending schema migrations in order.
+ * Also validates all existing known lifeos:* keys so corrupted entries trigger recovery.
+ */
+export function runMigrations(client: StorageClient = storageClient): MigrationRunResult {
+  const defaultMeta = createDefaultMeta();
+  let previousVersion = 0;
+
+  if (client.hasKey(STORAGE_KEYS.META)) {
+    const metaResult = client.readResult<StorageMeta>(
+      STORAGE_KEYS.META,
+      metaSchema,
+      defaultMeta,
+    );
+    if (metaResult.corrupted) {
+      return {
+        previousVersion: 0,
+        currentVersion: 0,
+        appliedVersions: [],
+        corrupted: true,
+      };
+    }
+    previousVersion = metaResult.data.schemaVersion;
+  }
+
+  const pending = [...migrations]
+    .filter((m) => m.version > previousVersion)
+    .sort((a, b) => a.version - b.version);
+
+  const appliedVersions: number[] = [];
+
+  for (const step of pending) {
+    step.migrate(client);
+    client.set(STORAGE_KEYS.META, metaSchema, {
+      schemaVersion: step.version,
+      updatedAt: getIsoTimestamp(),
+    });
+    appliedVersions.push(step.version);
+  }
+
+  // Validate all existing stored lifeos:* keys on startup to catch silent localStorage tampering
+  for (const key of client.listKeys()) {
+    const descriptor = getSchemaForKey(key);
+    if (descriptor) {
+      client.readResult(key, descriptor.schema, descriptor.fallback());
+    }
+  }
+
+  const currentVersion =
+    appliedVersions.length > 0
+      ? appliedVersions[appliedVersions.length - 1]
+      : Math.max(previousVersion, CURRENT_SCHEMA_VERSION);
+
+  return {
+    previousVersion,
+    currentVersion,
+    appliedVersions,
+    corrupted: client.getCorruptedEntries().length > 0,
+  };
+}

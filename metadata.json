@@ -1,0 +1,6 @@
+{
+  "name": "LifeOS Local Edition",
+  "description": "Offline-first personal life management workspace stored locally in your browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,467 @@
+import { AlertCircle, Check, Download, HardDrive, Trash2, Upload } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import type { ImportMode, ImportPreview } from '../types/storage';
+import { getLocalDateString } from '../utils/date';
+import { formatBytes } from '../utils/format';
+import { useSettings } from './useSettings';
+
+export function SettingsPage() {
+  const {
+    settings,
+    usage,
+    updateSettings,
+    exportBackup,
+    previewImport,
+    applyImport,
+    resetAllData,
+  } = useSettings();
+
+  const [profileInput, setProfileInput] = useState(settings.profileName);
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importSuccess, setImportSuccess] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [resetInput, setResetInput] = useState('');
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setProfileInput(settings.profileName);
+  }, [settings.profileName]);
+
+  const handleSaveProfile = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = profileInput.trim();
+    if (!trimmed) return;
+    updateSettings({ profileName: trimmed });
+    setProfileSaved(true);
+    window.setTimeout(() => setProfileSaved(false), 2000);
+  };
+
+  const handleExport = () => {
+    exportBackup();
+    setExportMessage(`Downloaded lifeos-backup-${getLocalDateString()}.json`);
+  };
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    setImportError(null);
+    setImportSuccess(null);
+    setImportPreview(null);
+
+    if (!file) return;
+
+    try {
+      const preview = await previewImport(file);
+      setImportPreview(preview);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Could not read backup file.');
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleApplyImport = (mode: ImportMode) => {
+    if (!importPreview) return;
+    try {
+      applyImport(importPreview, mode);
+      setImportSuccess(
+        mode === 'replace'
+          ? 'Backup restored and replaced all existing local data.'
+          : 'Backup records merged with your existing local data.',
+      );
+      setImportPreview(null);
+      setImportError(null);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Failed to apply backup.');
+    }
+  };
+
+  const handleResetAll = (event: FormEvent) => {
+    event.preventDefault();
+    if (resetInput !== 'RESET') return;
+    resetAllData();
+    setResetInput('');
+    setImportPreview(null);
+    setImportSuccess(null);
+    setImportError(null);
+    setResetMessage('All LifeOS local data has been reset to defaults.');
+  };
+
+  const canReset = resetInput === 'RESET';
+
+  return (
+    <section className="space-y-8">
+      <header className="space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          Settings
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Manage your local profile, appearance preferences, JSON backups, and browser storage.
+        </p>
+      </header>
+
+      {/* Profile & Preferences */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-6">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          Profile & Preferences
+        </h2>
+
+        <form onSubmit={handleSaveProfile} className="space-y-2 max-w-md">
+          <label
+            htmlFor="profile-name"
+            className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            Profile Name
+          </label>
+          <div className="flex items-center gap-3">
+            <input
+              id="profile-name"
+              type="text"
+              value={profileInput}
+              onChange={(e) => setProfileInput(e.target.value)}
+              maxLength={80}
+              required
+              className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Your name"
+            />
+            <button
+              type="submit"
+              disabled={!profileInput.trim()}
+              className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              Save
+            </button>
+          </div>
+          {profileSaved && (
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Saved
+            </p>
+          )}
+        </form>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="space-y-2">
+            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Theme
+            </span>
+            <div
+              role="group"
+              aria-label="Theme selection"
+              className="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-slate-800"
+            >
+              {(['light', 'dark'] as const).map((mode) => {
+                const active = settings.theme === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => updateSettings({ theme: mode })}
+                    aria-pressed={active}
+                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    {mode === 'light' ? 'Light' : 'Dark'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Week Starts On
+            </span>
+            <div
+              role="group"
+              aria-label="Week start day selection"
+              className="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-slate-800"
+            >
+              {(['monday', 'sunday'] as const).map((day) => {
+                const active = settings.weekStartDay === day;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => updateSettings({ weekStartDay: day })}
+                    aria-pressed={active}
+                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    {day === 'monday' ? 'Monday' : 'Sunday'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Storage Usage Meter */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <HardDrive className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Local Storage Usage
+            </h2>
+          </div>
+          <span className="font-mono text-xs sm:text-sm text-slate-600 dark:text-slate-300 tabular-nums">
+            {formatBytes(usage.usedBytes)} / {formatBytes(usage.quotaBytes)} ({usage.percentUsed.toFixed(2)}%)
+          </span>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-valuenow={Math.round(usage.percentUsed)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Browser local storage usage"
+          className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+        >
+          <div
+            className={`h-full transition-all duration-200 ${
+              usage.percentUsed > 85
+                ? 'bg-red-600'
+                : usage.percentUsed > 60
+                  ? 'bg-amber-500'
+                  : 'bg-blue-600'
+            }`}
+            style={{ width: `${Math.max(usage.usedBytes > 0 ? 1 : 0, usage.percentUsed)}%` }}
+          />
+        </div>
+
+        {usage.keys.length > 0 && (
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {usage.keys.map((item) => (
+                <div
+                  key={item.key}
+                  className="py-2 flex items-center justify-between gap-4 text-xs sm:text-sm"
+                >
+                  <div className="min-w-0">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {item.label}
+                    </span>
+                    <span className="ml-2 font-mono text-xs text-slate-400 dark:text-slate-500">
+                      {item.key}
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
+                    {formatBytes(item.bytes)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Export & Import Backup */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-6">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Backup & Restore
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Export all LifeOS collections as a portable JSON file, or import a previous backup.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2.5 text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors whitespace-nowrap"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export All Data
+          </button>
+
+          <label className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-colors whitespace-nowrap">
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            <span>Import Backup File</span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              className="sr-only"
+            />
+          </label>
+        </div>
+
+        {exportMessage && (
+          <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            {exportMessage}
+          </p>
+        )}
+
+        {importError && (
+          <div className="flex items-start gap-2.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 p-3.5 text-sm text-red-700 dark:text-red-300">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{importError}</span>
+          </div>
+        )}
+
+        {importSuccess && (
+          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 text-sm text-emerald-700 dark:text-emerald-300">
+            <Check className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{importSuccess}</span>
+          </div>
+        )}
+
+        {importPreview && (
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Import Preview
+              </h3>
+              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                Schema v{importPreview.schemaVersion} · Exported{' '}
+                {new Date(importPreview.exportedAt).toLocaleString()}
+              </span>
+            </div>
+
+            {importPreview.warnings.length > 0 && (
+              <ul className="space-y-1 text-xs text-amber-700 dark:text-amber-300">
+                {importPreview.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                    <th className="py-2 pr-4 font-medium">Collection</th>
+                    <th className="py-2 px-4 font-medium text-right">Existing</th>
+                    <th className="py-2 px-4 font-medium text-right">Incoming</th>
+                    <th className="py-2 pl-4 font-medium text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {importPreview.summaries.map((item) => (
+                    <tr key={item.key}>
+                      <td className="py-2 pr-4 font-medium text-slate-800 dark:text-slate-200">
+                        {item.label}
+                      </td>
+                      <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                        {item.existingCount}
+                      </td>
+                      <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                        {item.incomingCount}
+                      </td>
+                      <td className="py-2 pl-4 text-right">
+                        {item.valid ? (
+                          <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                            Valid
+                          </span>
+                        ) : (
+                          <span className="text-red-600 dark:text-red-400 font-medium">
+                            Skipped
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {importPreview.summaries.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="py-4 text-center text-slate-500 dark:text-slate-400"
+                      >
+                        No collections found in this backup file.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => handleApplyImport('merge')}
+                className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
+              >
+                Merge with Existing
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApplyImport('replace')}
+                className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-sm font-medium hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors whitespace-nowrap"
+              >
+                Replace All Data
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportPreview(null)}
+                className="px-4 py-2 rounded-lg text-slate-600 dark:text-slate-400 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Danger Zone: Reset All Data */}
+      <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-red-700 dark:text-red-400">
+            Reset All Data
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Permanently delete every record and preference stored in this browser under LifeOS. Type{' '}
+            <code className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+              RESET
+            </code>{' '}
+            to confirm.
+          </p>
+        </div>
+
+        <form onSubmit={handleResetAll} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-md">
+          <input
+            type="text"
+            value={resetInput}
+            onChange={(e) => {
+              setResetInput(e.target.value);
+              setResetMessage(null);
+            }}
+            placeholder="Type RESET to confirm"
+            aria-label="Type RESET to confirm deleting all data"
+            className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-red-500"
+          />
+          <button
+            type="submit"
+            disabled={!canReset}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Reset All Data
+          </button>
+        </form>
+
+        {resetMessage && (
+          <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            {resetMessage}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
