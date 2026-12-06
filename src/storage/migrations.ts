@@ -30,6 +30,25 @@ export const migrations: StorageMigration[] = [
       }
     },
   },
+  {
+    version: 2,
+    description: 'Add daily health targets (calories, water, sleep) to user settings',
+    migrate: (client) => {
+      if (client.hasKey(STORAGE_KEYS.SETTINGS)) {
+        const result = client.readResult(
+          STORAGE_KEYS.SETTINGS,
+          settingsSchema,
+          createDefaultSettings(),
+        );
+        if (!result.corrupted) {
+          client.set(STORAGE_KEYS.SETTINGS, settingsSchema, {
+            ...result.data,
+            updatedAt: getIsoTimestamp(),
+          });
+        }
+      }
+    },
+  },
 ];
 
 export interface MigrationRunResult {

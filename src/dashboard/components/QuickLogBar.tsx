@@ -1,5 +1,5 @@
-import { Droplets, Smile, Wallet, Wind, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Droplets, Plus, Smile, Wallet, Wind, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
 type QuickLogKind = 'water' | 'mood' | 'expense' | 'meditation';
@@ -14,17 +14,7 @@ interface QuickLogMeta {
   icon: typeof Droplets;
 }
 
-const QUICK_LOG_ACTIONS: QuickLogMeta[] = [
-  {
-    kind: 'water',
-    label: 'Water',
-    title: 'Log Water Intake',
-    moduleName: 'Physical Health',
-    route: '/health',
-    description:
-      'Hydration tracking will connect directly to the Physical Health module once it is built. You can preview the Physical Health workspace anytime.',
-    icon: Droplets,
-  },
+const STUB_ACTIONS: QuickLogMeta[] = [
   {
     kind: 'mood',
     label: 'Mood',
@@ -57,11 +47,23 @@ const QUICK_LOG_ACTIONS: QuickLogMeta[] = [
   },
 ];
 
-export function QuickLogBar() {
-  const [activeKind, setActiveKind] = useState<QuickLogKind | null>(null);
+interface QuickLogBarProps {
+  todayWaterMl: number;
+  waterTargetMl: number;
+  onAddWater: (amountMl: number) => void;
+}
 
-  const activeMeta =
-    QUICK_LOG_ACTIONS.find((item) => item.kind === activeKind) ?? null;
+export function QuickLogBar({
+  todayWaterMl,
+  waterTargetMl,
+  onAddWater,
+}: QuickLogBarProps) {
+  const [activeKind, setActiveKind] = useState<QuickLogKind | null>(null);
+  const [customWater, setCustomWater] = useState('');
+  const [waterError, setWaterError] = useState<string | null>(null);
+
+  const activeStub =
+    STUB_ACTIONS.find((item) => item.kind === activeKind) ?? null;
 
   useEffect(() => {
     if (!activeKind) return;
@@ -74,6 +76,18 @@ export function QuickLogBar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeKind]);
 
+  const handleCustomWaterSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const amount = Math.round(Number(customWater));
+    if (!customWater || !Number.isFinite(amount) || amount < 1 || amount > 10000) {
+      setWaterError('Enter a valid amount between 1 and 10,000 ml.');
+      return;
+    }
+    onAddWater(amount);
+    setCustomWater('');
+    setWaterError(null);
+  };
+
   return (
     <>
       <div
@@ -81,7 +95,19 @@ export function QuickLogBar() {
         aria-label="Quick log actions"
         className="flex flex-wrap items-center gap-2"
       >
-        {QUICK_LOG_ACTIONS.map((action) => {
+        <button
+          type="button"
+          onClick={() => {
+            setWaterError(null);
+            setActiveKind('water');
+          }}
+          className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors whitespace-nowrap"
+        >
+          <Droplets className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+          <span>Water</span>
+        </button>
+
+        {STUB_ACTIONS.map((action) => {
           const Icon = action.icon;
           return (
             <button
@@ -97,7 +123,117 @@ export function QuickLogBar() {
         })}
       </div>
 
-      {activeMeta && (
+      {/* Live Water Quick-Log Modal */}
+      {activeKind === 'water' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            onClick={() => setActiveKind(null)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-water-modal-title"
+            className="relative z-10 w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 shadow-lg"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Droplets
+                  className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <h3
+                    id="quick-water-modal-title"
+                    className="text-base font-semibold text-slate-900 dark:text-slate-100"
+                  >
+                    Quick Log Water
+                  </h3>
+                  <p className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    Today: {todayWaterMl.toLocaleString()} / {waterTargetMl.toLocaleString()} ml
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveKind(null)}
+                aria-label="Close modal"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onAddWater(250)}
+                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap"
+              >
+                +250 ml
+              </button>
+              <button
+                type="button"
+                onClick={() => onAddWater(500)}
+                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+              >
+                +500 ml
+              </button>
+            </div>
+
+            <form onSubmit={handleCustomWaterSubmit} className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={customWater}
+                  onChange={(e) => {
+                    setCustomWater(e.target.value);
+                    if (waterError) setWaterError(null);
+                  }}
+                  placeholder="Custom amount (ml)"
+                  aria-label="Custom water amount in ml"
+                  className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add
+                </button>
+              </div>
+              {waterError && (
+                <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                  {waterError}
+                </p>
+              )}
+            </form>
+
+            <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800">
+              <Link
+                to="/health"
+                onClick={() => setActiveKind(null)}
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Open Physical Health
+              </Link>
+              <button
+                type="button"
+                onClick={() => setActiveKind(null)}
+                className="min-h-[38px] px-4 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stub Modals for Upcoming Modules */}
+      {activeStub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
@@ -112,7 +248,7 @@ export function QuickLogBar() {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <activeMeta.icon
+                <activeStub.icon
                   className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0"
                   aria-hidden="true"
                 />
@@ -120,7 +256,7 @@ export function QuickLogBar() {
                   id="quick-log-modal-title"
                   className="text-base font-semibold text-slate-900 dark:text-slate-100"
                 >
-                  {activeMeta.title}
+                  {activeStub.title}
                 </h3>
               </div>
               <button
@@ -134,7 +270,7 @@ export function QuickLogBar() {
             </div>
 
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              {activeMeta.description}
+              {activeStub.description}
             </p>
 
             <div className="pt-2 flex items-center justify-end gap-2.5">
@@ -146,11 +282,11 @@ export function QuickLogBar() {
                 Close
               </button>
               <Link
-                to={activeMeta.route}
+                to={activeStub.route}
                 onClick={() => setActiveKind(null)}
                 className="min-h-[40px] inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap"
               >
-                Open {activeMeta.moduleName}
+                Open {activeStub.moduleName}
               </Link>
             </div>
           </div>

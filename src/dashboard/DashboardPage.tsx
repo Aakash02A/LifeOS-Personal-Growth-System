@@ -15,6 +15,8 @@ export function DashboardPage() {
     formattedDate,
     todayTasks,
     todayHabits,
+    todayWaterMl,
+    waterTargetMl,
     pillars,
     overallScore,
     weeklyPerformance,
@@ -23,6 +25,7 @@ export function DashboardPage() {
     lastExportAt,
     exportBackup,
     addTodayTask,
+    addWaterToday,
     toggleTaskStatus,
     toggleHabitToday,
   } = useDashboard();
@@ -64,7 +67,11 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <QuickLogBar />
+        <QuickLogBar
+          todayWaterMl={todayWaterMl}
+          waterTargetMl={waterTargetMl}
+          onAddWater={addWaterToday}
+        />
       </header>
 
       {/* Five-Pillar Progress Rings */}

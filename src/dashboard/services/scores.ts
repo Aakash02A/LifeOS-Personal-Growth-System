@@ -5,6 +5,10 @@ import type {
   HabitLog,
   Task,
 } from '../../modules/discipline/types';
+import {
+  computePhysicalHealthScore,
+  type HealthScoreInputs,
+} from '../../modules/health/services/healthScore';
 import type { LocalDateString } from '../../types/common';
 
 export type PillarId = 'health' | 'mind' | 'learn' | 'money' | 'discipline';
@@ -24,6 +28,7 @@ export interface ScoreInputs {
   tasks: Task[];
   habits: Habit[];
   habitLogs: HabitLog[];
+  healthInputs?: HealthScoreInputs;
   healthScore?: number | null;
   mindScore?: number | null;
   learnScore?: number | null;
@@ -133,8 +138,30 @@ export function computePillarScores(inputs: ScoreInputs): PillarScore[] {
     };
   };
 
+  const healthBreakdown = inputs.healthInputs
+    ? computePhysicalHealthScore(inputs.date, inputs.healthInputs)
+    : null;
+
+  const healthPillar: PillarScore = healthBreakdown
+    ? {
+        id: 'health',
+        label: 'Physical Health',
+        shortLabel: 'Health',
+        route: '/health',
+        score: healthBreakdown.score,
+        isConfigured: true,
+        hint: `${healthBreakdown.metCount}/4 targets`,
+      }
+    : makeOptionalPillar(
+        'health',
+        'Physical Health',
+        'Health',
+        '/health',
+        inputs.healthScore,
+      );
+
   return [
-    makeOptionalPillar('health', 'Physical Health', 'Health', '/health', inputs.healthScore),
+    healthPillar,
     makeOptionalPillar('mind', 'Mental Health', 'Mind', '/mind', inputs.mindScore),
     makeOptionalPillar('learn', 'Knowledge & Learning', 'Learn', '/learn', inputs.learnScore),
     makeOptionalPillar('money', 'Financial Management', 'Finance', '/money', inputs.moneyScore),
@@ -162,6 +189,7 @@ export function computeWeeklyPerformance(
   tasks: Task[],
   habits: Habit[],
   habitLogs: HabitLog[],
+  healthInputs?: HealthScoreInputs,
 ): DailyPerformancePoint[] {
   const refObj = parseISO(referenceDate);
   const points: DailyPerformancePoint[] = [];
@@ -174,6 +202,7 @@ export function computeWeeklyPerformance(
       tasks,
       habits,
       habitLogs,
+      healthInputs,
     });
     const overallScore = computeOverallScore(pillars);
     const disciplinePillar = pillars.find((p) => p.id === 'discipline');

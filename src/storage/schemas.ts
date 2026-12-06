@@ -7,6 +7,13 @@ import {
   tasksArraySchema,
   weeklyReviewsArraySchema,
 } from '../modules/discipline/schemas';
+import {
+  bodyMetricsArraySchema,
+  mealsArraySchema,
+  sleepLogsArraySchema,
+  waterLogsArraySchema,
+  workoutsArraySchema,
+} from '../modules/health/schemas';
 import type { UserSettings } from '../types/settings';
 import type { StorageKey, StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
@@ -34,6 +41,9 @@ export const settingsSchema = baseRecordSchema.extend({
   profileName: z.string().trim().min(1, 'Profile name is required').max(80),
   theme: z.enum(['light', 'dark']),
   weekStartDay: z.enum(['monday', 'sunday']),
+  dailyCalorieTarget: z.number().int().min(500).max(10000).default(2200),
+  dailyWaterTargetMl: z.number().int().min(250).max(10000).default(2500),
+  dailySleepTargetHours: z.number().min(3).max(16).default(8),
 });
 
 export const backupPayloadSchema = z.object({
@@ -58,6 +68,9 @@ export function createDefaultSettings(): UserSettings {
     profileName: 'Personal',
     theme: 'light',
     weekStartDay: 'monday',
+    dailyCalorieTarget: 2200,
+    dailyWaterTargetMl: 2500,
+    dailySleepTargetHours: 8,
     createdAt: now,
     updatedAt: now,
   };
@@ -70,6 +83,11 @@ export interface KeySchemaDescriptor {
 }
 
 const COLLECTION_SCHEMA_MAP: Partial<Record<StorageKey, z.ZodType<unknown>>> = {
+  [STORAGE_KEYS.WORKOUTS]: workoutsArraySchema,
+  [STORAGE_KEYS.MEALS]: mealsArraySchema,
+  [STORAGE_KEYS.WATER_LOGS]: waterLogsArraySchema,
+  [STORAGE_KEYS.SLEEP_LOGS]: sleepLogsArraySchema,
+  [STORAGE_KEYS.BODY_METRICS]: bodyMetricsArraySchema,
   [STORAGE_KEYS.TASKS]: tasksArraySchema,
   [STORAGE_KEYS.HABITS]: habitsArraySchema,
   [STORAGE_KEYS.HABIT_LOGS]: habitLogsArraySchema,

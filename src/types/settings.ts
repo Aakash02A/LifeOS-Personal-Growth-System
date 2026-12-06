@@ -4,8 +4,19 @@ export interface UserSettings extends BaseRecord {
   profileName: string;
   theme: ThemeMode;
   weekStartDay: WeekStartDay;
+  dailyCalorieTarget: number;
+  dailyWaterTargetMl: number;
+  dailySleepTargetHours: number;
 }
 
 export type SettingsUpdateInput = Partial<
-  Pick<UserSettings, 'profileName' | 'theme' | 'weekStartDay'>
+  Pick<
+    UserSettings,
+    | 'profileName'
+    | 'theme'
+    | 'weekStartDay'
+    | 'dailyCalorieTarget'
+    | 'dailyWaterTargetMl'
+    | 'dailySleepTargetHours'
+  >
 >;

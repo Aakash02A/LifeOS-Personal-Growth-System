@@ -19,6 +19,12 @@ export function SettingsPage() {
   const [profileInput, setProfileInput] = useState(settings.profileName);
   const [profileSaved, setProfileSaved] = useState(false);
 
+  const [calorieTarget, setCalorieTarget] = useState(String(settings.dailyCalorieTarget));
+  const [waterTarget, setWaterTarget] = useState(String(settings.dailyWaterTargetMl));
+  const [sleepTarget, setSleepTarget] = useState(String(settings.dailySleepTargetHours));
+  const [targetsError, setTargetsError] = useState<string | null>(null);
+  const [targetsSaved, setTargetsSaved] = useState(false);
+
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -30,7 +36,15 @@ export function SettingsPage() {
 
   useEffect(() => {
     setProfileInput(settings.profileName);
-  }, [settings.profileName]);
+    setCalorieTarget(String(settings.dailyCalorieTarget));
+    setWaterTarget(String(settings.dailyWaterTargetMl));
+    setSleepTarget(String(settings.dailySleepTargetHours));
+  }, [
+    settings.profileName,
+    settings.dailyCalorieTarget,
+    settings.dailyWaterTargetMl,
+    settings.dailySleepTargetHours,
+  ]);
 
   const handleSaveProfile = (event: FormEvent) => {
     event.preventDefault();
@@ -39,6 +53,35 @@ export function SettingsPage() {
     updateSettings({ profileName: trimmed });
     setProfileSaved(true);
     window.setTimeout(() => setProfileSaved(false), 2000);
+  };
+
+  const handleSaveTargets = (event: FormEvent) => {
+    event.preventDefault();
+    const calories = Math.round(Number(calorieTarget));
+    const water = Math.round(Number(waterTarget));
+    const sleep = Number(sleepTarget);
+
+    if (!Number.isFinite(calories) || calories < 500 || calories > 10000) {
+      setTargetsError('Calorie target must be between 500 and 10,000 kcal.');
+      return;
+    }
+    if (!Number.isFinite(water) || water < 250 || water > 10000) {
+      setTargetsError('Water target must be between 250 and 10,000 ml.');
+      return;
+    }
+    if (!Number.isFinite(sleep) || sleep < 3 || sleep > 16) {
+      setTargetsError('Sleep target must be between 3 and 16 hours.');
+      return;
+    }
+
+    setTargetsError(null);
+    updateSettings({
+      dailyCalorieTarget: calories,
+      dailyWaterTargetMl: water,
+      dailySleepTargetHours: Number(sleep.toFixed(1)),
+    });
+    setTargetsSaved(true);
+    window.setTimeout(() => setTargetsSaved(false), 2000);
   };
 
   const handleExport = () => {
@@ -208,6 +251,110 @@ export function SettingsPage() {
           </div>
         </div>
       </div>
+
+      {/* Daily Health Targets */}
+      <form
+        onSubmit={handleSaveTargets}
+        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5"
+      >
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Daily Health Targets
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Used for nutrition progress, hydration rings, sleep charts, and your Physical Health pillar score.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label
+              htmlFor="target-calories"
+              className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+            >
+              Daily Calories (kcal)
+            </label>
+            <input
+              id="target-calories"
+              type="number"
+              min={500}
+              max={10000}
+              step={50}
+              value={calorieTarget}
+              onChange={(e) => {
+                setCalorieTarget(e.target.value);
+                if (targetsError) setTargetsError(null);
+              }}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="target-water"
+              className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+            >
+              Daily Water (ml)
+            </label>
+            <input
+              id="target-water"
+              type="number"
+              min={250}
+              max={10000}
+              step={100}
+              value={waterTarget}
+              onChange={(e) => {
+                setWaterTarget(e.target.value);
+                if (targetsError) setTargetsError(null);
+              }}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="target-sleep"
+              className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"
+            >
+              Daily Sleep (hours)
+            </label>
+            <input
+              id="target-sleep"
+              type="number"
+              min={3}
+              max={16}
+              step={0.5}
+              value={sleepTarget}
+              onChange={(e) => {
+                setSleepTarget(e.target.value);
+                if (targetsError) setTargetsError(null);
+              }}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 font-mono text-sm tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        {targetsError && (
+          <p className="text-xs font-medium text-red-600 dark:text-red-400">
+            {targetsError}
+          </p>
+        )}
+
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
+          >
+            Save Targets
+          </button>
+          {targetsSaved && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Saved
+            </span>
+          )}
+        </div>
+      </form>
 
       {/* Storage Usage Meter */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">

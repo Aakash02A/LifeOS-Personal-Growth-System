@@ -126,6 +126,33 @@ describe('dashboard scores service', () => {
       healthScore: 60,
     });
     expect(computeOverallScore(withHealth)).toBe(80);
+
+    // Real healthInputs integration computes Physical Health pillar & blends overall score
+    const withRealHealth = computePillarScores({
+      date: '2026-12-06',
+      tasks,
+      habits: [habit],
+      habitLogs: logs,
+      healthInputs: {
+        workouts: [],
+        meals: [],
+        waterLogs: [
+          {
+            id: '66666666-6666-4666-8666-666666666666',
+            date: '2026-12-06',
+            amountMl: 2500,
+            createdAt: TS,
+            updatedAt: TS,
+          },
+        ],
+        sleepLogs: [],
+        targets: { dailyWaterTargetMl: 2500, dailySleepTargetHours: 8 },
+      },
+    });
+    expect(withRealHealth.find((p) => p.id === 'health')?.isConfigured).toBe(true);
+    expect(withRealHealth.find((p) => p.id === 'health')?.score).toBe(25);
+    expect(withRealHealth.find((p) => p.id === 'health')?.hint).toBe('1/4 targets');
+    expect(computeOverallScore(withRealHealth)).toBe(63); // (100 + 25) / 2
   });
 
   it('builds 7-day weekly performance series ending on referenceDate', () => {
