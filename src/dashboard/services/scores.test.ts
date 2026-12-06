@@ -190,6 +190,35 @@ describe('dashboard scores service', () => {
     expect(withRealMind.find((p) => p.id === 'mind')?.score).toBe(67);
     expect(withRealMind.find((p) => p.id === 'mind')?.hint).toBe('2/3 check-ins');
     expect(computeOverallScore(withRealMind)).toBe(84); // (100 + 67) / 2
+
+    // Real learnInputs integration computes Knowledge pillar & blends overall score
+    const withRealLearn = computePillarScores({
+      date: '2026-12-06',
+      tasks,
+      habits: [habit],
+      habitLogs: logs,
+      learnInputs: {
+        studySessions: [
+          {
+            id: '99999999-9999-4999-8999-999999999999',
+            date: '2026-12-06',
+            durationMinutes: 45,
+            mode: 'timer',
+            skillId: null,
+            courseId: null,
+            notes: '',
+            createdAt: TS,
+            updatedAt: TS,
+          },
+        ],
+        readingItems: [],
+        dailyStudyTargetMinutes: 30,
+      },
+    });
+    expect(withRealLearn.find((p) => p.id === 'learn')?.isConfigured).toBe(true);
+    expect(withRealLearn.find((p) => p.id === 'learn')?.score).toBe(50);
+    expect(withRealLearn.find((p) => p.id === 'learn')?.hint).toBe('1/2 targets');
+    expect(computeOverallScore(withRealLearn)).toBe(75); // (100 + 50) / 2
   });
 
   it('builds 7-day weekly performance series ending on referenceDate', () => {

@@ -1,12 +1,20 @@
-# LifeOS
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-## Run with Docker
+# Run and deploy your AI Studio app
 
-Build the image and start the container:
+This contains everything you need to run your app locally.
 
-```sh
-docker build -f deployment/Dockerfile -t lifeos .
-docker run --rm -p 8080:8080 lifeos
-```
+View your app in AI Studio: https://ai.studio/apps/05b8be0f-4e97-4a14-9fbf-45918f8984d2
 
-Open [http://localhost:8080](http://localhost:8080). The container serves the production build and supports client-side routes. The Dockerfile and Nginx config live in `deployment/`; `.dockerignore` stays at the repository root because the build context is the repository root. Local environment files and credential files are excluded from the build context; do not pass API secrets as build arguments or bake them into the frontend.
+## Run Locally
+
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`

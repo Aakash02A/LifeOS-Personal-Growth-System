@@ -15,6 +15,13 @@ import {
   workoutsArraySchema,
 } from '../modules/health/schemas';
 import {
+  coursesArraySchema,
+  learningGoalsArraySchema,
+  readingItemsArraySchema,
+  skillsArraySchema,
+  studySessionsArraySchema,
+} from '../modules/learn/schemas';
+import {
   journalEntriesArraySchema,
   meditationsArraySchema,
   moodLogsArraySchema,
@@ -50,6 +57,7 @@ export const settingsSchema = baseRecordSchema.extend({
   dailyCalorieTarget: z.number().int().min(500).max(10000).default(2200),
   dailyWaterTargetMl: z.number().int().min(250).max(10000).default(2500),
   dailySleepTargetHours: z.number().min(3).max(16).default(8),
+  dailyStudyTargetMinutes: z.number().int().min(5).max(720).default(30),
   appLockPinHash: z.string().min(32).max(128).nullable().default(null),
   appLockPinSalt: z.string().min(8).max(128).nullable().default(null),
 });
@@ -79,6 +87,7 @@ export function createDefaultSettings(): UserSettings {
     dailyCalorieTarget: 2200,
     dailyWaterTargetMl: 2500,
     dailySleepTargetHours: 8,
+    dailyStudyTargetMinutes: 30,
     appLockPinHash: null,
     appLockPinSalt: null,
     createdAt: now,
@@ -102,6 +111,11 @@ const COLLECTION_SCHEMA_MAP: Partial<Record<StorageKey, z.ZodType<unknown>>> = {
   [STORAGE_KEYS.JOURNAL_ENTRIES]: journalEntriesArraySchema,
   [STORAGE_KEYS.MEDITATIONS]: meditationsArraySchema,
   [STORAGE_KEYS.STRESS_ACTIVITIES]: stressActivitiesArraySchema,
+  [STORAGE_KEYS.LEARNING_GOALS]: learningGoalsArraySchema,
+  [STORAGE_KEYS.SKILLS]: skillsArraySchema,
+  [STORAGE_KEYS.COURSES]: coursesArraySchema,
+  [STORAGE_KEYS.READING_ITEMS]: readingItemsArraySchema,
+  [STORAGE_KEYS.STUDY_SESSIONS]: studySessionsArraySchema,
   [STORAGE_KEYS.TASKS]: tasksArraySchema,
   [STORAGE_KEYS.HABITS]: habitsArraySchema,
   [STORAGE_KEYS.HABIT_LOGS]: habitLogsArraySchema,

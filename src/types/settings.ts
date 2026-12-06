@@ -7,6 +7,7 @@ export interface UserSettings extends BaseRecord {
   dailyCalorieTarget: number;
   dailyWaterTargetMl: number;
   dailySleepTargetHours: number;
+  dailyStudyTargetMinutes: number;
   appLockPinHash: string | null;
   appLockPinSalt: string | null;
 }
@@ -20,6 +21,7 @@ export type SettingsUpdateInput = Partial<
     | 'dailyCalorieTarget'
     | 'dailyWaterTargetMl'
     | 'dailySleepTargetHours'
+    | 'dailyStudyTargetMinutes'
     | 'appLockPinHash'
     | 'appLockPinSalt'
   >

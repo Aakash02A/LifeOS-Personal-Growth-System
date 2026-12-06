@@ -70,6 +70,26 @@ export const migrations: StorageMigration[] = [
       }
     },
   },
+  {
+    version: 4,
+    description: 'Add daily study-minutes target to user settings',
+    migrate: (client) => {
+      if (client.hasKey(STORAGE_KEYS.SETTINGS)) {
+        const result = client.readResult(
+          STORAGE_KEYS.SETTINGS,
+          settingsSchema,
+          createDefaultSettings(),
+        );
+        if (!result.corrupted) {
+          client.set(STORAGE_KEYS.SETTINGS, settingsSchema, {
+            ...result.data,
+            dailyStudyTargetMinutes: result.data.dailyStudyTargetMinutes ?? 30,
+            updatedAt: getIsoTimestamp(),
+          });
+        }
+      }
+    },
+  },
 ];
 
 export interface MigrationRunResult {

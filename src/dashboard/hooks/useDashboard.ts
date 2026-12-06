@@ -5,6 +5,7 @@ import { useDiscipline } from '../../modules/discipline/hooks/useDiscipline';
 import { computeGoalProgress } from '../../modules/discipline/services/disciplineService';
 import { computeHabitStreaks } from '../../modules/discipline/services/streaks';
 import { useHealth } from '../../modules/health/hooks/useHealth';
+import { useLearn } from '../../modules/learn/hooks/useLearn';
 import { useMind } from '../../modules/mind/hooks/useMind';
 import type { MoodScore } from '../../modules/mind/types';
 import { getLocalDateString } from '../../utils/date';
@@ -48,6 +49,14 @@ export function useDashboard() {
     upsertMoodLog,
     addMeditation,
   } = useMind();
+  const {
+    learningGoals,
+    skills,
+    courses,
+    readingItems,
+    studySessions,
+    dailyStudyTargetMinutes,
+  } = useLearn();
 
   const now = new Date();
   const today = getLocalDateString(now);
@@ -116,6 +125,15 @@ export function useDashboard() {
     [moodLogs, journalEntries, meditations],
   );
 
+  const learnInputs = useMemo(
+    () => ({
+      studySessions,
+      readingItems,
+      dailyStudyTargetMinutes,
+    }),
+    [studySessions, readingItems, dailyStudyTargetMinutes],
+  );
+
   const pillars = useMemo(
     () =>
       computePillarScores({
@@ -125,8 +143,9 @@ export function useDashboard() {
         habitLogs,
         healthInputs,
         mindInputs,
+        learnInputs,
       }),
-    [today, tasks, habits, habitLogs, healthInputs, mindInputs],
+    [today, tasks, habits, habitLogs, healthInputs, mindInputs, learnInputs],
   );
 
   const overallScore = useMemo(() => computeOverallScore(pillars), [pillars]);
@@ -140,8 +159,9 @@ export function useDashboard() {
         habitLogs,
         healthInputs,
         mindInputs,
+        learnInputs,
       ),
-    [today, tasks, habits, habitLogs, healthInputs, mindInputs],
+    [today, tasks, habits, habitLogs, healthInputs, mindInputs, learnInputs],
   );
 
   const upcomingGoals = useMemo(
@@ -188,7 +208,12 @@ export function useDashboard() {
     moodLogs.length > 0 ||
     journalEntries.length > 0 ||
     meditations.length > 0 ||
-    stressActivities.some((a) => a.completedDates.length > 0);
+    stressActivities.some((a) => a.completedDates.length > 0) ||
+    learningGoals.length > 0 ||
+    skills.length > 0 ||
+    courses.length > 0 ||
+    readingItems.length > 0 ||
+    studySessions.length > 0;
 
   const backupReminderDue = isBackupReminderDue(
     lastExportAt,
