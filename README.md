@@ -108,6 +108,22 @@ The install option only appears when the app is served over **HTTPS** (or `local
  
 LifeOS builds to static files, so any static host works. Run `npm run build` and publish the `dist/` folder.
  
+### Docker
+
+With Docker Engine and the Docker Compose plugin installed, run from the repository root:
+
+```bash
+docker compose -f deployment/compose.yaml up --build -d
+```
+
+Open [http://localhost:8080](http://localhost:8080). The container serves the production build through unprivileged nginx and binds to localhost only. To stop it:
+
+```bash
+docker compose -f deployment/compose.yaml down
+```
+
+LifeOS stores data in the browser, not in the container, so no database or persistent Docker volume is needed. Browser data is separate for each origin; data at `http://localhost:8080` is separate from data at another URL.
+
 | Host | Notes |
 |---|---|
 | **Netlify** | Drag and drop `dist/`, or connect the repo with build command `npm run build` and publish directory `dist`. |

@@ -23,13 +23,7 @@ import {
 } from '../services/scores';
 
 export function useDashboard() {
-  const {
-    settings,
-    lastExportAt,
-    exportBackup,
-    updateSettings,
-    loadSampleData,
-  } = useSettings();
+  const { settings, lastExportAt, exportBackup } = useSettings();
   const {
     tasks,
     habits,
@@ -295,9 +289,6 @@ export function useDashboard() {
     defaultCurrency,
     financeCategories,
     hasAnyUserData,
-    welcomeBannerDismissed: settings.welcomeBannerDismissed,
-    dismissWelcomeBanner: () => updateSettings({ welcomeBannerDismissed: true }),
-    loadSampleData,
     today,
     greeting,
     formattedDate,

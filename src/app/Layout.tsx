@@ -7,11 +7,14 @@ import { OnboardingModal } from '../components/OnboardingModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { RecoveryScreen } from '../components/RecoveryScreen';
 import { Sidebar } from '../components/Sidebar';
+import { WelcomeModal } from '../components/WelcomeModal';
 import { useSettings } from './useSettings';
+import { getActiveWelcomeModal } from './welcomeFlow';
 
 export function Layout() {
   const {
     settings,
+    updateSettings,
     toggleTheme,
     corruptedEntries,
     isAppLocked,
@@ -22,6 +25,7 @@ export function Layout() {
     reconnectStorageFile,
   } = useSettings();
   const isDark = settings.theme === 'dark';
+  const activeWelcomeModal = getActiveWelcomeModal(settings);
 
   if (corruptedEntries.length > 0) {
     return <RecoveryScreen />;
@@ -142,7 +146,10 @@ export function Layout() {
 
       <MobileTabBar />
 
-      {!settings.onboardingCompleted && <OnboardingModal />}
+      {activeWelcomeModal === 'welcome' && (
+        <WelcomeModal onGetStarted={() => updateSettings({ hasSeenWelcome: true })} />
+      )}
+      {activeWelcomeModal === 'setup' && <OnboardingModal />}
     </div>
   );
 }

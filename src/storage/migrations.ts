@@ -1,9 +1,12 @@
+import { routinesArraySchema } from '../modules/discipline/schemas';
 import { mergeDefaultDocCategories } from '../modules/docs/constants';
 import { docCategoriesArraySchema } from '../modules/docs/schemas';
-import type { StorageMeta } from '../types/storage';
+import { stressActivitiesArraySchema } from '../modules/mind/schemas';
+import type { StorageKey, StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
 import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS } from './keys';
 import {
+  collectionArraySchema,
   createDefaultMeta,
   createDefaultSettings,
   getSchemaForKey,
@@ -181,7 +184,85 @@ export const migrations: StorageMigration[] = [
       }
     },
   },
+  {
+    version: 9,
+    description: 'Initialize hasSeenWelcome flag and mark existing users as seen',
+    migrate: (client) => {
+      if (!client.hasKey(STORAGE_KEYS.SETTINGS)) return;
+      const result = client.readResult(
+        STORAGE_KEYS.SETTINGS,
+        settingsSchema,
+        createDefaultSettings(),
+      );
+      if (result.corrupted) return;
+
+      const hasExistingUserData = hasExistingUserCollections(client);
+      const customizedProfile = result.data.profileName !== 'Personal';
+      const hasSeenWelcome =
+        result.data.hasSeenWelcome ||
+        result.data.onboardingCompleted ||
+        customizedProfile ||
+        hasExistingUserData;
+
+      client.set(STORAGE_KEYS.SETTINGS, settingsSchema, {
+        ...result.data,
+        hasSeenWelcome,
+        updatedAt: getIsoTimestamp(),
+      });
+    },
+  },
 ];
+
+function hasExistingUserCollections(client: StorageClient): boolean {
+  for (const key of client.listKeys()) {
+    if (key === STORAGE_KEYS.META || key === STORAGE_KEYS.SETTINGS) {
+      continue;
+    }
+    if (key === STORAGE_KEYS.DOC_CATEGORIES) {
+      const categories = client.readResult(
+        STORAGE_KEYS.DOC_CATEGORIES,
+        docCategoriesArraySchema,
+        [],
+      );
+      if (!categories.corrupted && categories.data.some((cat) => !cat.isDefault)) {
+        return true;
+      }
+      continue;
+    }
+    if (key === STORAGE_KEYS.ROUTINES) {
+      const routines = client.readResult(STORAGE_KEYS.ROUTINES, routinesArraySchema, []);
+      if (!routines.corrupted && routines.data.some((r) => r.items.length > 0)) {
+        return true;
+      }
+      continue;
+    }
+    if (key === STORAGE_KEYS.STRESS_ACTIVITIES) {
+      const activities = client.readResult(
+        STORAGE_KEYS.STRESS_ACTIVITIES,
+        stressActivitiesArraySchema,
+        [],
+      );
+      if (
+        !activities.corrupted &&
+        activities.data.some((a) => a.completedDates.length > 0)
+      ) {
+        return true;
+      }
+      continue;
+    }
+
+    const descriptor = getSchemaForKey(key as StorageKey);
+    const items = client.readResult(
+      key as StorageKey,
+      (descriptor?.schema ?? collectionArraySchema) as typeof collectionArraySchema,
+      [],
+    );
+    if (!items.corrupted && Array.isArray(items.data) && items.data.length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export interface MigrationRunResult {
   previousVersion: number;

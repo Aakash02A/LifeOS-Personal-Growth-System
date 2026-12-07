@@ -88,20 +88,20 @@ describe('storageClient & storage module', () => {
     expect(client.getCorruptedEntries()).toHaveLength(1);
   });
 
-  it('runs v1 through v8 migrations to initialize meta, default settings, and doc categories', () => {
+  it('runs v1 through v9 migrations to initialize meta, default settings, and doc categories', () => {
     const backend = createMemoryStorageBackend();
     const client = createStorageClient(backend);
 
     const result = runMigrations(client);
     expect(result.corrupted).toBe(false);
-    expect(result.currentVersion).toBe(8);
-    expect(result.appliedVersions).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(result.currentVersion).toBe(9);
+    expect(result.appliedVersions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
     const meta = client.get(STORAGE_KEYS.META, metaSchema, {
       schemaVersion: 0,
       updatedAt: '',
     });
-    expect(meta.schemaVersion).toBe(8);
+    expect(meta.schemaVersion).toBe(9);
 
     const settings = client.get(
       STORAGE_KEYS.SETTINGS,
@@ -122,7 +122,7 @@ describe('storageClient & storage module', () => {
     expect(settings.appLockPinHash).toBeNull();
     expect(settings.appLockPinSalt).toBeNull();
     expect(settings.onboardingCompleted).toBe(false);
-    expect(settings.welcomeBannerDismissed).toBe(false);
+    expect(settings.hasSeenWelcome).toBe(false);
 
     // Re-running migrations is a no-op
     const secondRun = runMigrations(client);

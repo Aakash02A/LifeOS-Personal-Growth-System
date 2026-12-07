@@ -134,6 +134,20 @@ export function SettingsPage() {
   const [resetInput, setResetInput] = useState('');
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [sampleMessage, setSampleMessage] = useState<string | null>(null);
+  const [showSampleConfirm, setShowSampleConfirm] = useState(false);
+  const sampleConfirmCancelRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!showSampleConfirm) return;
+    sampleConfirmCancelRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowSampleConfirm(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showSampleConfirm]);
 
   const [currentPinInput, setCurrentPinInput] = useState('');
   const [newPinInput, setNewPinInput] = useState('');
@@ -494,14 +508,24 @@ export function SettingsPage() {
               Re-open the 3-step profile, targets, and local backup introduction.
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => updateSettings({ onboardingCompleted: false })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Replay Welcome Setup
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => updateSettings({ hasSeenWelcome: false })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Replay welcome tour
+            </button>
+            <button
+              type="button"
+              onClick={() => updateSettings({ onboardingCompleted: false })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Replay Welcome Setup
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1477,7 +1501,7 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={handleLoadSampleData}
+            onClick={() => setShowSampleConfirm(true)}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
           >
             <Database className="h-4 w-4" aria-hidden="true" />
@@ -1499,6 +1523,58 @@ export function SettingsPage() {
           <p role="status" aria-live="polite" className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
             {sampleMessage}
           </p>
+        )}
+
+        {showSampleConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              aria-hidden="true"
+              onClick={() => setShowSampleConfirm(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sample-confirm-title"
+              aria-describedby="sample-confirm-description"
+              className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl space-y-4"
+            >
+              <div className="space-y-1.5">
+                <h3
+                  id="sample-confirm-title"
+                  className="text-base font-semibold text-slate-900 dark:text-slate-100"
+                >
+                  Load sample data?
+                </h3>
+                <p
+                  id="sample-confirm-description"
+                  className="text-sm text-slate-600 dark:text-slate-300"
+                >
+                  This adds 365 days of fake logs for testing. You can remove them later with Clear Sample Data.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                <button
+                  ref={sampleConfirmCancelRef}
+                  type="button"
+                  onClick={() => setShowSampleConfirm(false)}
+                  className="min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSampleConfirm(false);
+                    handleLoadSampleData();
+                  }}
+                  className="min-h-[40px] rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  Load
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
 
