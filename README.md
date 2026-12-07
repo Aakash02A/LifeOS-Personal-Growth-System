@@ -44,6 +44,22 @@ npm run build
 npm run preview
 ```
 
+## Docker Deployment
+
+Docker deployment files are grouped in `deployment/`. From the repository root, build and start the app with:
+
+```bash
+docker compose -f deployment/compose.yaml up --build -d
+```
+
+Open [http://localhost:8080](http://localhost:8080). To stop it, run:
+
+```bash
+docker compose -f deployment/compose.yaml down
+```
+
+The Dockerfile-specific ignore file in `deployment/` excludes local environment files, credentials, and build artifacts from the image build context.
+
 ---
 
 ## Installing as an Offline PWA

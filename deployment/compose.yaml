@@ -1,0 +1,8 @@
+services:
+  lifeos:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
