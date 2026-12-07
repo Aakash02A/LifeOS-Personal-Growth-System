@@ -1,0 +1,49 @@
+name: Feature idea
+description: Suggest an improvement or a new feature
+title: "[Idea]: "
+labels: ["idea"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Which part of LifeOS is this about?
+      options:
+        - Physical Health
+        - Mental Health
+        - Knowledge & Learning
+        - Finance
+        - Discipline (tasks, habits, goals)
+        - Docs
+        - Dashboard / Reports
+        - Settings / Backup
+        - Design / Mobile layout
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: Describe the situation, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should the app do? Sketches or screenshots are welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Fits the project principles
+      options:
+        - label: Works fully offline, with data stored only on the user's device
+        - label: Keeps the app simple to use
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I would like to build this myself
