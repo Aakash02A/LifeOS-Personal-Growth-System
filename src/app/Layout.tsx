@@ -1,5 +1,5 @@
-import { Lock, Moon, Sun } from 'lucide-react';
-import { Outlet } from 'react-router-dom';
+import { AlertCircle, FolderSync, Lock, Moon, Sun } from 'lucide-react';
+import { Link, Outlet } from 'react-router-dom';
 import { AppLockScreen } from '../components/AppLockScreen';
 import { MobileTabBar } from '../components/MobileTabBar';
 import { OfflineIndicator } from '../components/OfflineIndicator';
@@ -10,8 +10,17 @@ import { Sidebar } from '../components/Sidebar';
 import { useSettings } from './useSettings';
 
 export function Layout() {
-  const { settings, toggleTheme, corruptedEntries, isAppLocked, hasAppLock, lockApp } =
-    useSettings();
+  const {
+    settings,
+    toggleTheme,
+    corruptedEntries,
+    isAppLocked,
+    hasAppLock,
+    lockApp,
+    storageLocation,
+    storageRevision,
+    reconnectStorageFile,
+  } = useSettings();
   const isDark = settings.theme === 'dark';
 
   if (corruptedEntries.length > 0) {
@@ -78,7 +87,56 @@ export function Layout() {
           className="flex-1 w-full max-w-6xl print:max-w-none mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 md:pb-10 print:p-0 focus:outline-none"
         >
           <OfflineIndicator />
-          <Outlet />
+
+          {storageLocation.mode === 'file' && storageLocation.status === 'needs-permission' && (
+            <div
+              role="region"
+              aria-label="Reconnect storage file"
+              className="mb-4 print:hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-950 dark:text-amber-100"
+            >
+              <div className="flex items-start gap-2.5">
+                <FolderSync className="h-4 w-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                <div>
+                  <p className="font-medium">
+                    Reconnect to{' '}
+                    <span className="font-mono">{storageLocation.fileName ?? 'your LifeOS file'}</span>
+                  </p>
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    Your browser requires a click to grant file access again. Until reconnected, changes remain cached locally.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  void reconnectStorageFile();
+                }}
+                className="self-start sm:self-center shrink-0 rounded-lg bg-amber-700 hover:bg-amber-800 text-white px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap"
+              >
+                Reconnect to file
+              </button>
+            </div>
+          )}
+
+          {storageLocation.mode === 'file' && storageLocation.status === 'error' && storageLocation.error && (
+            <div
+              role="alert"
+              className="mb-4 print:hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-sm text-red-900 dark:text-red-200"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{storageLocation.error}</span>
+              </div>
+              <Link
+                to="/settings"
+                className="self-start sm:self-center shrink-0 rounded-lg border border-red-300 dark:border-red-800 px-3 py-1.5 text-xs font-medium hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors whitespace-nowrap"
+              >
+                Manage in Settings
+              </Link>
+            </div>
+          )}
+
+          <Outlet key={storageRevision} />
         </main>
       </div>
 

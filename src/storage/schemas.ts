@@ -7,6 +7,7 @@ import {
   tasksArraySchema,
   weeklyReviewsArraySchema,
 } from '../modules/discipline/schemas';
+import { docCategoriesArraySchema, docsArraySchema } from '../modules/docs/schemas';
 import {
   bodyMetricsArraySchema,
   mealsArraySchema,
@@ -76,11 +77,23 @@ export const settingsSchema = baseRecordSchema.extend({
   onboardingCompleted: z.boolean().default(false),
 });
 
+export const exportedAssetSchema = z.object({
+  id: uuidSchema,
+  docId: uuidSchema,
+  mimeType: z.string().min(1).max(100),
+  width: z.number().int().min(0).max(20000),
+  height: z.number().int().min(0).max(20000),
+  sizeBytes: z.number().int().min(0).max(20 * 1024 * 1024),
+  createdAt: isoStringSchema,
+  dataBase64: z.string().min(1),
+});
+
 export const backupPayloadSchema = z.object({
   app: z.literal('LifeOS Local Edition'),
   schemaVersion: z.number().int().min(1),
   exportedAt: isoStringSchema,
   data: z.record(z.string(), z.unknown()),
+  assets: z.array(exportedAssetSchema).optional(),
 });
 
 export function createDefaultMeta(): StorageMeta {
@@ -143,6 +156,8 @@ const COLLECTION_SCHEMA_MAP: Partial<Record<StorageKey, z.ZodType<unknown>>> = {
   [STORAGE_KEYS.ROUTINES]: routinesArraySchema,
   [STORAGE_KEYS.GOALS]: goalsArraySchema,
   [STORAGE_KEYS.WEEKLY_REVIEWS]: weeklyReviewsArraySchema,
+  [STORAGE_KEYS.DOC_CATEGORIES]: docCategoriesArraySchema,
+  [STORAGE_KEYS.DOCS]: docsArraySchema,
 };
 
 export function getSchemaForKey(key: StorageKey): KeySchemaDescriptor | null {

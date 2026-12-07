@@ -4,6 +4,7 @@ import {
   BookOpen,
   Brain,
   CheckSquare,
+  FileText,
   LayoutDashboard,
   Settings,
   Wallet,
@@ -24,6 +25,7 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   { path: '/learn', label: 'Knowledge & Learning', shortLabel: 'Learn', icon: BookOpen },
   { path: '/money', label: 'Finance', shortLabel: 'Money', icon: Wallet },
   { path: '/discipline', label: 'Discipline', shortLabel: 'Discipline', icon: CheckSquare },
+  { path: '/docs', label: 'Docs', shortLabel: 'Docs', icon: FileText },
   { path: '/reports', label: 'Reports', shortLabel: 'Reports', icon: BarChart3 },
   { path: '/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
 ];

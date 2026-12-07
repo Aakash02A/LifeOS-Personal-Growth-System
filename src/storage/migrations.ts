@@ -1,3 +1,5 @@
+import { mergeDefaultDocCategories } from '../modules/docs/constants';
+import { docCategoriesArraySchema } from '../modules/docs/schemas';
 import type { StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
 import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS } from './keys';
@@ -156,6 +158,25 @@ export const migrations: StorageMigration[] = [
               result.data.onboardingCompleted || hasExistingCollections || customizedProfile,
             updatedAt: getIsoTimestamp(),
           });
+        }
+      }
+    },
+  },
+  {
+    version: 8,
+    description: 'Seed default Docs categories idempotently',
+    migrate: (client) => {
+      const existing = client.hasKey(STORAGE_KEYS.DOC_CATEGORIES)
+        ? client.readResult(STORAGE_KEYS.DOC_CATEGORIES, docCategoriesArraySchema, [])
+        : { data: [], corrupted: false };
+
+      if (!existing.corrupted) {
+        const { categories, changed } = mergeDefaultDocCategories(
+          existing.data,
+          getIsoTimestamp(),
+        );
+        if (changed || !client.hasKey(STORAGE_KEYS.DOC_CATEGORIES)) {
+          client.set(STORAGE_KEYS.DOC_CATEGORIES, docCategoriesArraySchema, categories);
         }
       }
     },

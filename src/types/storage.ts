@@ -28,11 +28,23 @@ export interface StorageUsageReport {
 
 export type ImportMode = 'replace' | 'merge';
 
+export interface ExportedAsset {
+  id: string;
+  docId: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  createdAt: string;
+  dataBase64: string;
+}
+
 export interface BackupPayload {
   app: 'LifeOS Local Edition';
   schemaVersion: number;
   exportedAt: string;
   data: Record<string, unknown>;
+  assets?: ExportedAsset[];
 }
 
 export interface ImportCollectionSummary {
@@ -50,5 +62,7 @@ export interface ImportPreview {
   exportedAt: string;
   summaries: ImportCollectionSummary[];
   validData: Record<string, unknown>;
+  validAssets: ExportedAsset[];
+  existingAssetsCount: number;
   warnings: string[];
 }

@@ -1,19 +1,23 @@
 import {
   STORAGE_KEYS,
-  applyImport,
+  applyImportWithAssets,
+  assetStore,
   clearSampleData,
   createDefaultMeta,
   createDefaultSettings,
-  exportAll,
+  exportAllWithAssets,
+  fileStorageManager,
   getSchemaForKey,
   getStorageUsage,
   hasSampleData,
   importAll,
   loadSampleData,
   metaSchema,
+  requestPersistentStorageOnce,
   runMigrations,
   settingsSchema,
   storageClient,
+  type FileStorageState,
 } from '../storage';
 import type { SettingsUpdateInput, UserSettings } from '../types/settings';
 import type {
@@ -29,6 +33,51 @@ import { getIsoTimestamp } from '../utils/date';
 export const settingsService = {
   initialize(): void {
     runMigrations(storageClient);
+    void requestPersistentStorageOnce();
+  },
+
+  async initializeFileStorage(): Promise<void> {
+    await fileStorageManager.initialize();
+  },
+
+  getFileStorageState(): FileStorageState {
+    return fileStorageManager.getState();
+  },
+
+  subscribeFileStorage(listener: (state: FileStorageState) => void): () => void {
+    return fileStorageManager.subscribe(listener);
+  },
+
+  async chooseStorageFile(): Promise<void> {
+    await fileStorageManager.chooseFile();
+  },
+
+  async openExistingStorageFile(): Promise<void> {
+    await fileStorageManager.openExistingFile();
+  },
+
+  async resolveStorageConflictLoad(): Promise<void> {
+    await fileStorageManager.resolveConflictLoad();
+  },
+
+  async resolveStorageConflictOverwrite(): Promise<void> {
+    await fileStorageManager.resolveConflictOverwrite();
+  },
+
+  cancelStorageConflict(): void {
+    fileStorageManager.cancelConflict();
+  },
+
+  async reconnectStorageFile(): Promise<boolean> {
+    return fileStorageManager.reconnect();
+  },
+
+  async saveStorageFileNow(): Promise<void> {
+    await fileStorageManager.saveNow();
+  },
+
+  async disconnectStorageFile(): Promise<void> {
+    await fileStorageManager.disconnect();
   },
 
   getSettings(): UserSettings {
@@ -66,16 +115,16 @@ export const settingsService = {
     return meta.lastExportAt ?? null;
   },
 
-  exportBackup(): BackupPayload {
-    return exportAll(storageClient);
+  async exportBackup(): Promise<BackupPayload> {
+    return exportAllWithAssets(storageClient, assetStore);
   },
 
   async previewImport(file: File): Promise<ImportPreview> {
-    return importAll(file, storageClient);
+    return importAll(file, storageClient, assetStore);
   },
 
-  applyImportPreview(preview: ImportPreview, mode: ImportMode): UserSettings {
-    applyImport(preview, mode, storageClient);
+  async applyImportPreview(preview: ImportPreview, mode: ImportMode): Promise<UserSettings> {
+    await applyImportWithAssets(preview, mode, storageClient, assetStore);
     return this.getSettings();
   },
 
@@ -91,8 +140,9 @@ export const settingsService = {
     clearSampleData(storageClient);
   },
 
-  resetAllData(): UserSettings {
+  async resetAllData(): Promise<UserSettings> {
     storageClient.clearAllLifeosKeys();
+    await assetStore.clearAll();
     runMigrations(storageClient);
     return this.getSettings();
   },

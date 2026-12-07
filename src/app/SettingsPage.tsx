@@ -3,19 +3,24 @@ import {
   Check,
   Database,
   Download,
+  FileJson,
+  FolderOpen,
+  FolderSync,
   HardDrive,
   Lock,
   Plus,
   RotateCcw,
+  Save,
+  Share,
   ShieldAlert,
   Smartphone,
   Trash2,
+  Unplug,
   Upload,
   Wallet,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { PWAInstallButton } from '../components/PWAInstallButton';
 import type { ImportMode, ImportPreview } from '../types/storage';
 import { getLocalDateString } from '../utils/date';
 import {
@@ -25,6 +30,7 @@ import {
   type CurrencyCode,
 } from '../utils/format';
 import { isValidPinFormat, verifyPin } from '../utils/pin';
+import { usePwaInstall } from '../utils/usePwaInstall';
 import { useSettings } from './useSettings';
 
 export function SettingsPage() {
@@ -33,6 +39,7 @@ export function SettingsPage() {
     usage,
     hasAppLock,
     sampleDataLoaded,
+    storageLocation,
     updateSettings,
     exportBackup,
     previewImport,
@@ -43,7 +50,64 @@ export function SettingsPage() {
     setAppLockPin,
     removeAppLockPin,
     lockApp,
+    chooseStorageFile,
+    openExistingStorageFile,
+    resolveStorageConflictLoad,
+    resolveStorageConflictOverwrite,
+    cancelStorageConflict,
+    reconnectStorageFile,
+    saveStorageFileNow,
+    disconnectStorageFile,
   } = useSettings();
+  const { canInstall, isInstalled, isIOS, isEmbedded, install } = usePwaInstall();
+  const [showInstallSteps, setShowInstallSteps] = useState(false);
+  const [manifestFound, setManifestFound] = useState(false);
+  const [swActive, setSwActive] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const checkPwaDebugStatus = async () => {
+      const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+      if (link?.href) {
+        try {
+          const res = await fetch(link.href, { cache: 'no-store' });
+          if (!cancelled) setManifestFound(res.ok);
+        } catch {
+          if (!cancelled) setManifestFound(false);
+        }
+      } else if (!cancelled) {
+        setManifestFound(false);
+      }
+
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          const active = Boolean(reg?.active || navigator.serviceWorker.controller);
+          if (!cancelled) setSwActive(active);
+        } catch {
+          if (!cancelled) setSwActive(false);
+        }
+      } else if (!cancelled) {
+        setSwActive(false);
+      }
+    };
+
+    void checkPwaDebugStatus();
+
+    const onControllerChange = () => {
+      void checkPwaDebugStatus();
+    };
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    }
+    return () => {
+      cancelled = true;
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      }
+    };
+  }, []);
 
   const [profileInput, setProfileInput] = useState(settings.profileName);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -143,8 +207,8 @@ export function SettingsPage() {
     window.setTimeout(() => setTargetsSaved(false), 2000);
   };
 
-  const handleExport = () => {
-    exportBackup();
+  const handleExport = async () => {
+    await exportBackup();
     setExportMessage(`Downloaded lifeos-backup-${getLocalDateString()}.json`);
   };
 
@@ -168,10 +232,10 @@ export function SettingsPage() {
     }
   };
 
-  const handleApplyImport = (mode: ImportMode) => {
+  const handleApplyImport = async (mode: ImportMode) => {
     if (!importPreview) return;
     try {
-      applyImport(importPreview, mode);
+      await applyImport(importPreview, mode);
       setImportSuccess(
         mode === 'replace'
           ? 'Backup restored and replaced all existing local data.'
@@ -196,10 +260,10 @@ export function SettingsPage() {
     setSampleMessage('Cleared generated sample data while keeping your own records.');
   };
 
-  const handleResetAll = (event: FormEvent) => {
+  const handleResetAll = async (event: FormEvent) => {
     event.preventDefault();
     if (resetInput !== 'RESET') return;
-    resetAllData();
+    await resetAllData();
     setResetInput('');
     setImportPreview(null);
     setImportSuccess(null);
@@ -832,6 +896,261 @@ export function SettingsPage() {
         </form>
       </div>
 
+      {/* Storage Location */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+          <div className="flex items-start gap-2.5">
+            <FileJson className="h-4 w-4 text-slate-500 dark:text-slate-400 mt-1 shrink-0" aria-hidden="true" />
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                Storage Location
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Choose whether LifeOS saves only in this browser or mirrors changes continuously to a JSON file on your device.
+              </p>
+            </div>
+          </div>
+
+          {storageLocation.mode === 'file' && (
+            <span
+              className={`inline-flex items-center self-start rounded-md px-2.5 py-1 text-xs font-medium border whitespace-nowrap ${
+                storageLocation.status === 'saved'
+                  ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                  : storageLocation.status === 'saving'
+                    ? 'border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300'
+                    : storageLocation.status === 'needs-permission'
+                      ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
+                      : 'border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 text-red-700 dark:text-red-300'
+              }`}
+            >
+              {storageLocation.status === 'saved'
+                ? 'Saved'
+                : storageLocation.status === 'saving'
+                  ? 'Saving...'
+                  : storageLocation.status === 'needs-permission'
+                    ? 'Needs permission'
+                    : 'Error'}
+            </span>
+          )}
+        </div>
+
+        <fieldset className="space-y-3">
+          <legend className="sr-only">Choose storage location</legend>
+
+          <label className="flex items-start gap-3 rounded-lg border border-slate-200 dark:border-slate-800 p-3.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-950/50 transition-colors">
+            <input
+              type="radio"
+              name="storage-location-mode"
+              checked={storageLocation.mode === 'browser'}
+              onChange={() => {
+                if (storageLocation.mode === 'file') {
+                  void disconnectStorageFile();
+                }
+              }}
+              className="mt-0.5 h-4 w-4 text-blue-600 focus:ring-blue-500"
+            />
+            <div className="space-y-0.5">
+              <span className="block text-sm font-medium text-slate-900 dark:text-slate-100">
+                Browser storage
+              </span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                Default local storage inside this browser profile. Fast and works in all browsers.
+              </span>
+            </div>
+          </label>
+
+          <label
+            className={`flex items-start gap-3 rounded-lg border border-slate-200 dark:border-slate-800 p-3.5 transition-colors ${
+              storageLocation.supported
+                ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-950/50'
+                : 'opacity-60 cursor-not-allowed bg-slate-50/60 dark:bg-slate-950/40'
+            }`}
+          >
+            <input
+              type="radio"
+              name="storage-location-mode"
+              disabled={!storageLocation.supported}
+              checked={storageLocation.mode === 'file'}
+              onChange={() => {
+                if (storageLocation.mode !== 'file' && storageLocation.supported) {
+                  void chooseStorageFile();
+                }
+              }}
+              className="mt-0.5 h-4 w-4 text-blue-600 focus:ring-blue-500"
+            />
+            <div className="space-y-0.5">
+              <span className="block text-sm font-medium text-slate-900 dark:text-slate-100">
+                File on my device
+              </span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                {storageLocation.supported
+                  ? 'Save LifeOS data to a .json file (default lifeos-data.json) while keeping browser storage as a local cache.'
+                  : 'Not supported in this browser. Use Export and Import for backups.'}
+              </span>
+            </div>
+          </label>
+        </fieldset>
+
+        {storageLocation.supported && (
+          <>
+            <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p>
+                <span className="font-semibold">Use on one device at a time.</span>{' '}
+                If you sync this file via cloud drive across two devices open simultaneously, the latest write will overwrite earlier changes.
+              </p>
+            </div>
+
+            {storageLocation.mode === 'file' && (
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span className="block text-slate-500 dark:text-slate-400">File name</span>
+                  <span className="font-mono font-medium text-slate-900 dark:text-slate-100 break-all">
+                    {storageLocation.fileName ?? 'lifeos-data.json'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-slate-500 dark:text-slate-400">Last saved</span>
+                  <span className="font-mono font-medium text-slate-900 dark:text-slate-100 tabular-nums">
+                    {storageLocation.lastSavedAt
+                      ? new Date(storageLocation.lastSavedAt).toLocaleString()
+                      : 'Not saved yet'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-slate-500 dark:text-slate-400">Status</span>
+                  <span className="font-medium text-slate-900 dark:text-slate-100">
+                    {storageLocation.status === 'saved'
+                      ? 'Saved'
+                      : storageLocation.status === 'saving'
+                        ? 'Saving'
+                        : storageLocation.status === 'needs-permission'
+                          ? 'Needs permission'
+                          : 'Error'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {storageLocation.error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 p-3.5 text-xs sm:text-sm text-red-700 dark:text-red-300"
+              >
+                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{storageLocation.error}</span>
+              </div>
+            )}
+
+            {storageLocation.pendingConflict && (
+              <div className="rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 p-4 space-y-3">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Existing LifeOS data found in{' '}
+                    <span className="font-mono">{storageLocation.pendingConflict.fileName}</span>
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Schema v{storageLocation.pendingConflict.schemaVersion} · Exported{' '}
+                    {new Date(storageLocation.pendingConflict.exportedAt).toLocaleString()}. Choose whether to load that file (we will download a safety backup of your current browser data first) or overwrite the file with your current data.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void resolveStorageConflictLoad();
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs sm:text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
+                  >
+                    Load from file
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void resolveStorageConflictOverwrite();
+                    }}
+                    className="px-3.5 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-medium hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors whitespace-nowrap"
+                  >
+                    Overwrite file with current data
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelStorageConflict}
+                    className="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  void chooseStorageFile();
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors whitespace-nowrap"
+              >
+                <FileJson className="h-4 w-4" aria-hidden="true" />
+                {storageLocation.mode === 'file' ? 'Change file' : 'Choose file'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void openExistingStorageFile();
+                }}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+              >
+                <FolderOpen className="h-4 w-4" aria-hidden="true" />
+                Open existing file
+              </button>
+
+              {storageLocation.mode === 'file' && storageLocation.status === 'needs-permission' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void reconnectStorageFile();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg bg-amber-700 text-white px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-amber-800 transition-colors whitespace-nowrap"
+                >
+                  <FolderSync className="h-4 w-4" aria-hidden="true" />
+                  Reconnect to file
+                </button>
+              )}
+
+              {storageLocation.mode === 'file' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void saveStorageFileNow();
+                    }}
+                    disabled={storageLocation.status === 'needs-permission'}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    Save now
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void disconnectStorageFile();
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-red-300 dark:border-red-800 px-3.5 py-2 text-xs sm:text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors whitespace-nowrap"
+                  >
+                    <Unplug className="h-4 w-4" aria-hidden="true" />
+                    Disconnect
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
       {/* Storage Usage Meter */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -1001,7 +1320,25 @@ export function SettingsPage() {
                       </td>
                     </tr>
                   ))}
-                  {importPreview.summaries.length === 0 && (
+                  {(importPreview.validAssets.length > 0 || importPreview.existingAssetsCount > 0) && (
+                    <tr>
+                      <td className="py-2 pr-4 font-medium text-slate-800 dark:text-slate-200">
+                        Doc Images (IndexedDB)
+                      </td>
+                      <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                        {importPreview.existingAssetsCount}
+                      </td>
+                      <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                        {importPreview.validAssets.length}
+                      </td>
+                      <td className="py-2 pl-4 text-right">
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                          Valid
+                        </span>
+                      </td>
+                    </tr>
+                  )}
+                  {importPreview.summaries.length === 0 && importPreview.validAssets.length === 0 && (
                     <tr>
                       <td
                         colSpan={4}
@@ -1043,7 +1380,7 @@ export function SettingsPage() {
       </div>
 
       {/* Offline App (PWA) */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
         <div className="flex items-center gap-2.5">
           <Smartphone className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -1053,7 +1390,70 @@ export function SettingsPage() {
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Install LifeOS Local Edition on your desktop or mobile home screen to launch directly and work offline.
         </p>
-        <PWAInstallButton variant="card" />
+
+        <div>
+          {isInstalled ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 px-4 py-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-300 opacity-90 cursor-not-allowed whitespace-nowrap"
+            >
+              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Installed
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (canInstall) {
+                  void install();
+                } else {
+                  setShowInstallSteps((prev) => !prev);
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Install LifeOS
+            </button>
+          )}
+        </div>
+
+        {!isInstalled && !canInstall && isEmbedded && (
+          <p className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3.5 py-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Open the app in its own browser tab to install it.
+          </p>
+        )}
+
+        {!isInstalled && !canInstall && !isEmbedded && showInstallSteps && (
+          isIOS ? (
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-slate-100">
+                <Share className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+                <span>How to install</span>
+              </div>
+              <ol className="list-decimal list-inside space-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                <li>
+                  Tap <strong className="font-medium text-slate-900 dark:text-slate-100">Share</strong> in Safari.
+                </li>
+                <li>
+                  Choose <strong className="font-medium text-slate-900 dark:text-slate-100">Add to Home Screen</strong>.
+                </li>
+                <li>
+                  Tap <strong className="font-medium text-slate-900 dark:text-slate-100">Add</strong>.
+                </li>
+              </ol>
+            </div>
+          ) : (
+            <p className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3.5 py-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Open the browser menu and choose Install app (Chrome and Edge) or Add to Home Screen (Android).
+            </p>
+          )
+        )}
+
+        <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+          Manifest found: {manifestFound ? 'yes' : 'no'} · Service worker active: {swActive ? 'yes' : 'no'} · Install prompt available: {canInstall ? 'yes' : 'no'}
+        </p>
       </div>
 
       {/* Sample Data (1-Year Benchmark) */}

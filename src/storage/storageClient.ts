@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { CorruptedEntry, StorageKey } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
+import { BrowserAdapter, type StorageAdapter } from './adapters';
 import { STORAGE_PREFIX } from './keys';
 
 export interface StorageBackend {
@@ -77,9 +78,15 @@ export interface StorageClient {
   resetCorruptedKey<T>(key: StorageKey, schema: z.ZodType<T>, fallback: T): T;
   clearAllLifeosKeys(): void;
   subscribeCorruption(listener: CorruptionListener): () => void;
+  setAdapter(adapter: StorageAdapter): void;
+  getAdapter(): StorageAdapter;
 }
 
-export function createStorageClient(backend: StorageBackend = resolveDefaultBackend()): StorageClient {
+export function createStorageClient(
+  backend: StorageBackend | StorageAdapter = resolveDefaultBackend(),
+): StorageClient {
+  let activeAdapter: StorageAdapter =
+    'kind' in backend ? backend : new BrowserAdapter(backend);
   const corruptedMap = new Map<StorageKey, CorruptedEntry>();
   const listeners = new Set<CorruptionListener>();
 
@@ -111,7 +118,7 @@ export function createStorageClient(backend: StorageBackend = resolveDefaultBack
   ): StorageReadResult<T> => {
     let raw: string | null = null;
     try {
-      raw = backend.getItem(key);
+      raw = activeAdapter.getItem(key);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to access localStorage';
       recordCorruption(key, '', message);
@@ -158,7 +165,7 @@ export function createStorageClient(backend: StorageBackend = resolveDefaultBack
       throw new StorageValidationError(key, message);
     }
 
-    backend.setItem(key, JSON.stringify(validation.data));
+    activeAdapter.setItem(key, JSON.stringify(validation.data));
     clearCorruption(key);
     return validation.data;
   };
@@ -175,22 +182,22 @@ export function createStorageClient(backend: StorageBackend = resolveDefaultBack
   };
 
   const remove = (key: StorageKey) => {
-    backend.removeItem(key);
+    activeAdapter.removeItem(key);
     clearCorruption(key);
   };
 
   const hasKey = (key: StorageKey): boolean => {
-    return backend.getItem(key) !== null;
+    return activeAdapter.getItem(key) !== null;
   };
 
   const getRaw = (key: StorageKey): string | null => {
-    return backend.getItem(key);
+    return activeAdapter.getItem(key);
   };
 
   const listKeys = (): StorageKey[] => {
     const keys: StorageKey[] = [];
-    for (let i = 0; i < backend.length; i += 1) {
-      const key = backend.key(i);
+    for (let i = 0; i < activeAdapter.length; i += 1) {
+      const key = activeAdapter.key(i);
       if (key && key.startsWith(STORAGE_PREFIX)) {
         keys.push(key as StorageKey);
       }
@@ -209,7 +216,7 @@ export function createStorageClient(backend: StorageBackend = resolveDefaultBack
   const clearAllLifeosKeys = () => {
     const keys = listKeys();
     keys.forEach((key) => {
-      backend.removeItem(key);
+      activeAdapter.removeItem(key);
     });
     corruptedMap.clear();
     notify();
@@ -221,6 +228,12 @@ export function createStorageClient(backend: StorageBackend = resolveDefaultBack
       listeners.delete(listener);
     };
   };
+
+  const setAdapter = (adapter: StorageAdapter) => {
+    activeAdapter = adapter;
+  };
+
+  const getAdapter = () => activeAdapter;
 
   return {
     get,
@@ -236,6 +249,8 @@ export function createStorageClient(backend: StorageBackend = resolveDefaultBack
     resetCorruptedKey,
     clearAllLifeosKeys,
     subscribeCorruption,
+    setAdapter,
+    getAdapter,
   };
 }
 

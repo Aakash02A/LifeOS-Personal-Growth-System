@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { FileStorageState } from '../storage';
 import type { SettingsUpdateInput, UserSettings } from '../types/settings';
 import type {
   CorruptedEntry,
@@ -25,21 +26,31 @@ export interface SettingsContextValue {
   isAppLocked: boolean;
   hasAppLock: boolean;
   sampleDataLoaded: boolean;
+  storageLocation: FileStorageState;
+  storageRevision: number;
   updateSettings: (patch: SettingsUpdateInput) => UserSettings;
   toggleTheme: () => void;
   refreshUsage: () => void;
-  exportBackup: () => void;
+  exportBackup: () => Promise<void>;
   previewImport: (file: File) => Promise<ImportPreview>;
-  applyImport: (preview: ImportPreview, mode: ImportMode) => void;
+  applyImport: (preview: ImportPreview, mode: ImportMode) => Promise<void>;
   loadSampleData: () => { recordsCreated: number };
   clearSampleData: () => void;
-  resetAllData: () => void;
+  resetAllData: () => Promise<void>;
   resetCorruptedKeys: (keys: StorageKey[]) => void;
   downloadRawDiagnostic: () => void;
   unlockApp: (pin: string) => Promise<boolean>;
   lockApp: () => void;
   setAppLockPin: (pin: string) => Promise<void>;
   removeAppLockPin: () => void;
+  chooseStorageFile: () => Promise<void>;
+  openExistingStorageFile: () => Promise<void>;
+  resolveStorageConflictLoad: () => Promise<void>;
+  resolveStorageConflictOverwrite: () => Promise<void>;
+  cancelStorageConflict: () => void;
+  reconnectStorageFile: () => Promise<boolean>;
+  saveStorageFileNow: () => Promise<void>;
+  disconnectStorageFile: () => Promise<void>;
 }
 
 export const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -64,6 +75,30 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [sampleDataLoaded, setSampleDataLoaded] = useState<boolean>(() =>
     settingsService.hasSampleData(),
   );
+  const [storageLocation, setStorageLocation] = useState<FileStorageState>(() =>
+    settingsService.getFileStorageState(),
+  );
+  const [storageRevision, setStorageRevision] = useState<number>(0);
+
+  const syncAllStateFromStorage = useCallback(() => {
+    const nextSettings = settingsService.getSettings();
+    setSettings(nextSettings);
+    setUsage(settingsService.getUsage());
+    setLastExportAt(settingsService.getLastExportAt());
+    setCorruptedEntries(settingsService.getCorruptedEntries());
+    setSampleDataLoaded(settingsService.hasSampleData());
+    setIsAppLocked(Boolean(nextSettings.appLockPinHash));
+    setStorageRevision((r) => r + 1);
+  }, []);
+
+  // Initialize file storage if not already initialized during bootstrap and subscribe to updates
+  useEffect(() => {
+    const unsubscribe = settingsService.subscribeFileStorage((nextState) => {
+      setStorageLocation(nextState);
+    });
+    void settingsService.initializeFileStorage();
+    return unsubscribe;
+  }, []);
 
   // Sync Tailwind .dark class on <html> and browser theme-color meta tag
   useEffect(() => {
@@ -106,8 +141,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const exportBackup = useCallback(() => {
-    settingsService.exportBackup();
+  const exportBackup = useCallback(async () => {
+    await settingsService.exportBackup();
     setLastExportAt(settingsService.getLastExportAt());
     setUsage(settingsService.getUsage());
   }, []);
@@ -116,8 +151,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return settingsService.previewImport(file);
   }, []);
 
-  const applyImport = useCallback((preview: ImportPreview, mode: ImportMode) => {
-    const nextSettings = settingsService.applyImportPreview(preview, mode);
+  const applyImport = useCallback(async (preview: ImportPreview, mode: ImportMode) => {
+    const nextSettings = await settingsService.applyImportPreview(preview, mode);
     setSettings(nextSettings);
     setUsage(settingsService.getUsage());
     setLastExportAt(settingsService.getLastExportAt());
@@ -126,6 +161,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (!nextSettings.appLockPinHash) {
       setIsAppLocked(false);
     }
+    setStorageRevision((r) => r + 1);
   }, []);
 
   const loadSampleData = useCallback(() => {
@@ -141,14 +177,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setUsage(settingsService.getUsage());
   }, []);
 
-  const resetAllData = useCallback(() => {
-    const fresh = settingsService.resetAllData();
+  const resetAllData = useCallback(async () => {
+    const fresh = await settingsService.resetAllData();
     setSettings(fresh);
     setIsAppLocked(false);
     setSampleDataLoaded(false);
     setUsage(settingsService.getUsage());
     setLastExportAt(settingsService.getLastExportAt());
     setCorruptedEntries(settingsService.getCorruptedEntries());
+    setStorageRevision((r) => r + 1);
   }, []);
 
   const resetCorruptedKeys = useCallback((keys: StorageKey[]) => {
@@ -204,6 +241,43 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setIsAppLocked(false);
   }, [updateSettings]);
 
+  const chooseStorageFile = useCallback(async () => {
+    await settingsService.chooseStorageFile();
+  }, []);
+
+  const openExistingStorageFile = useCallback(async () => {
+    await settingsService.openExistingStorageFile();
+  }, []);
+
+  const resolveStorageConflictLoad = useCallback(async () => {
+    await settingsService.resolveStorageConflictLoad();
+    syncAllStateFromStorage();
+  }, [syncAllStateFromStorage]);
+
+  const resolveStorageConflictOverwrite = useCallback(async () => {
+    await settingsService.resolveStorageConflictOverwrite();
+  }, []);
+
+  const cancelStorageConflict = useCallback(() => {
+    settingsService.cancelStorageConflict();
+  }, []);
+
+  const reconnectStorageFile = useCallback(async () => {
+    const ok = await settingsService.reconnectStorageFile();
+    if (ok) {
+      syncAllStateFromStorage();
+    }
+    return ok;
+  }, [syncAllStateFromStorage]);
+
+  const saveStorageFileNow = useCallback(async () => {
+    await settingsService.saveStorageFileNow();
+  }, []);
+
+  const disconnectStorageFile = useCallback(async () => {
+    await settingsService.disconnectStorageFile();
+  }, []);
+
   const hasAppLock = Boolean(settings.appLockPinHash && settings.appLockPinSalt);
 
   const value = useMemo<SettingsContextValue>(
@@ -215,6 +289,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       isAppLocked,
       hasAppLock,
       sampleDataLoaded,
+      storageLocation,
+      storageRevision,
       updateSettings,
       toggleTheme,
       refreshUsage,
@@ -230,6 +306,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       lockApp,
       setAppLockPin,
       removeAppLockPin,
+      chooseStorageFile,
+      openExistingStorageFile,
+      resolveStorageConflictLoad,
+      resolveStorageConflictOverwrite,
+      cancelStorageConflict,
+      reconnectStorageFile,
+      saveStorageFileNow,
+      disconnectStorageFile,
     }),
     [
       settings,
@@ -239,6 +323,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       isAppLocked,
       hasAppLock,
       sampleDataLoaded,
+      storageLocation,
+      storageRevision,
       updateSettings,
       toggleTheme,
       refreshUsage,
@@ -254,6 +340,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       lockApp,
       setAppLockPin,
       removeAppLockPin,
+      chooseStorageFile,
+      openExistingStorageFile,
+      resolveStorageConflictLoad,
+      resolveStorageConflictOverwrite,
+      cancelStorageConflict,
+      reconnectStorageFile,
+      saveStorageFileNow,
+      disconnectStorageFile,
     ],
   );
 

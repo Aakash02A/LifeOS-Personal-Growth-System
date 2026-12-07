@@ -37,8 +37,11 @@ export {
 } from './migrations';
 export {
   applyImport,
+  applyImportWithAssets,
   createBackupPayload,
+  createFullBackupPayload,
   exportAll,
+  exportAllWithAssets,
   importAll,
   previewImportText,
 } from './backup';
@@ -49,3 +52,48 @@ export {
   isSampleId,
   loadSampleData,
 } from './sampleData';
+export {
+  AssetStorageError,
+  MAX_IMAGE_FILE_BYTES,
+  assetStore,
+  blobToBase64,
+  base64ToBlob,
+  computeResizedDimensions,
+  createAssetStore,
+  requestPersistentStorageOnce,
+  resizeImageFile,
+  validateImageFile,
+  type AssetRecord,
+  type AssetStore,
+  type ResizedImageResult,
+} from './assetStore';
+export {
+  BrowserAdapter,
+  FileAdapter,
+  type StorageAdapter,
+  type StorageAdapterKind,
+} from './adapters';
+export {
+  createFileStorageManager,
+  isFileSystemAccessSupported,
+  type FileStorageConflict,
+  type FileStorageManager,
+  type FileStorageState,
+  type FileStorageStatus,
+} from './fileStorage';
+export {
+  createIndexedDbHandleStore,
+  createMemoryHandleStore,
+  type FilePermissionState,
+  type FileSystemFileHandleLike,
+  type HandleStore,
+} from './handleStore';
+
+import { assetStore } from './assetStore';
+import { createFileStorageManager } from './fileStorage';
+
+export const fileStorageManager = createFileStorageManager({
+  onAssetsImported: async (assets, mode) => {
+    await assetStore.importAll(assets, mode);
+  },
+});

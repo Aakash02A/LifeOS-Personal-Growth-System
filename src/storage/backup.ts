@@ -1,11 +1,13 @@
 import type {
   BackupPayload,
+  ExportedAsset,
   ImportCollectionSummary,
   ImportMode,
   ImportPreview,
   StorageKey,
 } from '../types/storage';
 import { getIsoTimestamp, getLocalDateString } from '../utils/date';
+import { assetStore, type AssetStore } from './assetStore';
 import { CURRENT_SCHEMA_VERSION, getKeyLabel, STORAGE_KEYS, STORAGE_PREFIX } from './keys';
 import { runMigrations } from './migrations';
 import {
@@ -47,22 +49,52 @@ export function createBackupPayload(client: StorageClient = storageClient): Back
   };
 }
 
-export function exportAll(client: StorageClient = storageClient): BackupPayload {
-  const payload = createBackupPayload(client);
+export async function createFullBackupPayload(
+  client: StorageClient = storageClient,
+  assets: AssetStore = assetStore,
+): Promise<BackupPayload> {
+  const base = createBackupPayload(client);
+  const exportedAssets = await assets.exportAll();
+  return {
+    ...base,
+    assets: exportedAssets,
+  };
+}
+
+function triggerBackupDownload(payload: BackupPayload): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
   const json = JSON.stringify(payload, null, 2);
   const filename = `lifeos-backup-${getLocalDateString()}.json`;
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
-  if (typeof document !== 'undefined' && typeof URL !== 'undefined') {
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
+export function exportAll(client: StorageClient = storageClient): BackupPayload {
+  const payload = createBackupPayload(client);
+  triggerBackupDownload(payload);
+
+  client.update(STORAGE_KEYS.META, metaSchema, createDefaultMeta(), (meta) => ({
+    ...meta,
+    lastExportAt: payload.exportedAt,
+    updatedAt: payload.exportedAt,
+  }));
+
+  return payload;
+}
+
+export async function exportAllWithAssets(
+  client: StorageClient = storageClient,
+  assets: AssetStore = assetStore,
+): Promise<BackupPayload> {
+  const payload = await createFullBackupPayload(client, assets);
+  triggerBackupDownload(payload);
 
   client.update(STORAGE_KEYS.META, metaSchema, createDefaultMeta(), (meta) => ({
     ...meta,
@@ -104,6 +136,7 @@ export function previewImportText(
   const summaries: ImportCollectionSummary[] = [];
   const validData: Record<string, unknown> = {};
   const warnings: string[] = [];
+  const validAssets: ExportedAsset[] = envelope.data.assets ?? [];
 
   if (envelope.data.schemaVersion > CURRENT_SCHEMA_VERSION) {
     warnings.push(
@@ -166,6 +199,8 @@ export function previewImportText(
     exportedAt: envelope.data.exportedAt,
     summaries,
     validData,
+    validAssets,
+    existingAssetsCount: 0,
     warnings,
   };
 }
@@ -173,9 +208,15 @@ export function previewImportText(
 export async function importAll(
   file: File,
   client: StorageClient = storageClient,
+  assets: AssetStore = assetStore,
 ): Promise<ImportPreview> {
   const text = await file.text();
-  return previewImportText(text, client);
+  const preview = previewImportText(text, client);
+  const existingAssetsCount = await assets.count();
+  return {
+    ...preview,
+    existingAssetsCount,
+  };
 }
 
 function mergeRecords(existing: RecordLike[], incoming: RecordLike[]): RecordLike[] {
@@ -233,4 +274,16 @@ export function applyImport(
   }
 
   runMigrations(client);
+}
+
+export async function applyImportWithAssets(
+  preview: ImportPreview,
+  mode: ImportMode,
+  client: StorageClient = storageClient,
+  assets: AssetStore = assetStore,
+): Promise<void> {
+  applyImport(preview, mode, client);
+  if (mode === 'replace' || preview.validAssets.length > 0) {
+    await assets.importAll(preview.validAssets, mode);
+  }
 }

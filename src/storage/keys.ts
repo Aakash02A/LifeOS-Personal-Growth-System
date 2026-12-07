@@ -2,7 +2,7 @@ import type { StorageKey } from '../types/storage';
 
 export const STORAGE_PREFIX = 'lifeos:' as const;
 
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 export const STORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // 5 MB approximate localStorage budget
 
@@ -42,6 +42,10 @@ export const STORAGE_KEYS = {
   ROUTINES: 'lifeos:routines',
   GOALS: 'lifeos:goals',
   WEEKLY_REVIEWS: 'lifeos:weeklyReviews',
+
+  // Docs (Personal Library)
+  DOC_CATEGORIES: 'lifeos:docCategories',
+  DOCS: 'lifeos:docs',
 } as const satisfies Record<string, StorageKey>;
 
 export type KnownStorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -72,6 +76,8 @@ export const KEY_LABELS: Record<KnownStorageKey, string> = {
   [STORAGE_KEYS.ROUTINES]: 'Routines',
   [STORAGE_KEYS.GOALS]: 'Goals',
   [STORAGE_KEYS.WEEKLY_REVIEWS]: 'Weekly Reviews',
+  [STORAGE_KEYS.DOC_CATEGORIES]: 'Doc Categories',
+  [STORAGE_KEYS.DOCS]: 'Docs',
 };
 
 export function getKeyLabel(key: string): string {

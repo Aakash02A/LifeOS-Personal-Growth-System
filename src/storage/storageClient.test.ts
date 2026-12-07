@@ -88,20 +88,20 @@ describe('storageClient & storage module', () => {
     expect(client.getCorruptedEntries()).toHaveLength(1);
   });
 
-  it('runs v1 through v7 migrations to initialize meta and default settings', () => {
+  it('runs v1 through v8 migrations to initialize meta, default settings, and doc categories', () => {
     const backend = createMemoryStorageBackend();
     const client = createStorageClient(backend);
 
     const result = runMigrations(client);
     expect(result.corrupted).toBe(false);
-    expect(result.currentVersion).toBe(7);
-    expect(result.appliedVersions).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(result.currentVersion).toBe(8);
+    expect(result.appliedVersions).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 
     const meta = client.get(STORAGE_KEYS.META, metaSchema, {
       schemaVersion: 0,
       updatedAt: '',
     });
-    expect(meta.schemaVersion).toBe(7);
+    expect(meta.schemaVersion).toBe(8);
 
     const settings = client.get(
       STORAGE_KEYS.SETTINGS,
@@ -270,6 +270,8 @@ describe('storageClient & storage module', () => {
         {
           ...preview,
           validData: { [STORAGE_KEYS.HABITS]: [invalidHabit] },
+          validAssets: [],
+          existingAssetsCount: 0,
         },
         'merge',
         client,
