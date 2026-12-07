@@ -1,5 +1,5 @@
-import { Check, Flame, Plus, Target } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Check, Flame, Lock, Plus, Target, X } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { BackupReminderBanner } from './components/BackupReminderBanner';
 import { PillarRings } from './components/PillarRings';
@@ -14,6 +14,9 @@ export function DashboardPage() {
     defaultCurrency,
     financeCategories,
     hasAnyUserData,
+    welcomeBannerDismissed,
+    dismissWelcomeBanner,
+    loadSampleData,
     greeting,
     formattedDate,
     todayTasks,
@@ -42,6 +45,13 @@ export function DashboardPage() {
   const [quickTaskTitle, setQuickTaskTitle] = useState('');
   const [taskError, setTaskError] = useState<string | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const todayTasksSectionRef = useRef<HTMLElement>(null);
+  const todayTaskInputRef = useRef<HTMLInputElement>(null);
+
+  const handleGetStarted = () => {
+    todayTasksSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    todayTaskInputRef.current?.focus({ preventScroll: true });
+  };
 
   const handleQuickAddTask = (event: FormEvent) => {
     event.preventDefault();
@@ -57,6 +67,57 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {!hasAnyUserData && !welcomeBannerDismissed && (
+        <section
+          aria-label="Welcome to LifeOS"
+          className="relative rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6"
+        >
+          <button
+            type="button"
+            onClick={dismissWelcomeBanner}
+            aria-label="Dismiss welcome banner"
+            className="absolute top-3.5 right-3.5 min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <div className="space-y-3 pr-10">
+            <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              Welcome to LifeOS, your personal growth tracker
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 max-w-3xl">
+              Track five areas of your life in one place: Physical Health, Mental Health, Learning, Finance, and Discipline. Keep your guides in Docs.
+            </p>
+            <p className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <Lock
+                className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                aria-hidden="true"
+              />
+              <span>Private: your data stays on this device. No account needed.</span>
+            </p>
+
+            <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleGetStarted}
+                className="min-h-[40px] inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                Get started
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  loadSampleData();
+                }}
+                className="min-h-[40px] inline-flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                Load sample data to explore
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {backupReminderDue && !bannerDismissed && (
         <BackupReminderBanner
           lastExportAt={lastExportAt}
@@ -91,25 +152,6 @@ export function DashboardPage() {
         />
       </header>
 
-      {!hasAnyUserData && (
-        <div className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-              Your workspace is ready
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Start by logging Water, Mood, or a Task above, or load 1 year of sample data in Settings to preview charts and reports.
-            </p>
-          </div>
-          <Link
-            to="/settings"
-            className="inline-flex items-center justify-center rounded-lg border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors whitespace-nowrap shrink-0"
-          >
-            Open Settings
-          </Link>
-        </div>
-      )}
-
       {/* Five-Pillar Progress Rings */}
       <PillarRings pillars={pillars} overallScore={overallScore} />
 
@@ -117,6 +159,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Today's Tasks */}
         <section
+          ref={todayTasksSectionRef}
           aria-label="Today's tasks"
           className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
         >
@@ -135,6 +178,7 @@ export function DashboardPage() {
           <form onSubmit={handleQuickAddTask} className="space-y-1.5">
             <div className="flex items-center gap-2">
               <input
+                ref={todayTaskInputRef}
                 type="text"
                 value={quickTaskTitle}
                 onChange={(e) => {

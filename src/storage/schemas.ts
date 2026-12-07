@@ -75,6 +75,7 @@ export const settingsSchema = baseRecordSchema.extend({
   appLockPinHash: z.string().min(32).max(128).nullable().default(null),
   appLockPinSalt: z.string().min(8).max(128).nullable().default(null),
   onboardingCompleted: z.boolean().default(false),
+  welcomeBannerDismissed: z.boolean().default(false),
 });
 
 export const exportedAssetSchema = z.object({
@@ -121,6 +122,7 @@ export function createDefaultSettings(): UserSettings {
     appLockPinHash: null,
     appLockPinSalt: null,
     onboardingCompleted: false,
+    welcomeBannerDismissed: false,
     createdAt: now,
     updatedAt: now,
   };

@@ -15,7 +15,7 @@ export function Sidebar() {
           LifeOS
         </span>
         <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 truncate">
-          {settings.profileName} · Local Edition
+          Personal Growth Tracker
         </span>
       </div>
 

@@ -168,6 +168,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const res = settingsService.loadSampleData();
     setSampleDataLoaded(true);
     setUsage(settingsService.getUsage());
+    setStorageRevision((r) => r + 1);
     return res;
   }, []);
 
@@ -175,6 +176,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settingsService.clearSampleData();
     setSampleDataLoaded(false);
     setUsage(settingsService.getUsage());
+    setStorageRevision((r) => r + 1);
   }, []);
 
   const resetAllData = useCallback(async () => {

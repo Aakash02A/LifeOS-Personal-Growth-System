@@ -122,6 +122,7 @@ describe('storageClient & storage module', () => {
     expect(settings.appLockPinHash).toBeNull();
     expect(settings.appLockPinSalt).toBeNull();
     expect(settings.onboardingCompleted).toBe(false);
+    expect(settings.welcomeBannerDismissed).toBe(false);
 
     // Re-running migrations is a no-op
     const secondRun = runMigrations(client);

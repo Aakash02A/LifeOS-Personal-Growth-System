@@ -15,6 +15,7 @@ export interface UserSettings extends BaseRecord {
   appLockPinHash: string | null;
   appLockPinSalt: string | null;
   onboardingCompleted: boolean;
+  welcomeBannerDismissed: boolean;
 }
 
 export type SettingsUpdateInput = Partial<
@@ -33,5 +34,6 @@ export type SettingsUpdateInput = Partial<
     | 'appLockPinHash'
     | 'appLockPinSalt'
     | 'onboardingCompleted'
+    | 'welcomeBannerDismissed'
   >
 >;
