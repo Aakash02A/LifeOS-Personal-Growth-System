@@ -20,6 +20,7 @@ import {
 import { useEffect, useMemo, useState, type DragEvent, type FormEvent, type ReactNode } from 'react';
 import { getLocalDateString } from '../../utils/date';
 import { generateId } from '../../utils/id';
+import { ConfirmationModal, type ConfirmationModalOptions } from '../../components/ConfirmationModal';
 import { useTaskTracker, type TaskInput } from './useTaskTracker';
 import type { TaskPriority, TrackerTask, TrackerTaskStatus } from './types';
 
@@ -97,6 +98,7 @@ export function TaskTrackerPage() {
   const [newTagName, setNewTagName] = useState('');
   const [categoryError, setCategoryError] = useState('');
   const [tagError, setTagError] = useState('');
+  const [confirmation, setConfirmation] = useState<ConfirmationModalOptions | null>(null);
 
   const today = getLocalDateString();
   const activeTasks = tracker.tasks.filter((task) => !task.trashedAt);
@@ -161,13 +163,43 @@ export function TaskTrackerPage() {
   };
 
   const confirmDelete = (task: TrackerTask) => {
-    if (!window.confirm(`Move "${task.title}" to Trash? You can restore it later.`)) return false;
-    tracker.trashTask(task.id);
-    return true;
+    setConfirmation({
+      title: 'Move task to Trash?',
+      message: `Move "${task.title}" to Trash? You can restore it later.`,
+      confirmLabel: 'Move to Trash',
+      onConfirm: () => tracker.trashTask(task.id),
+    });
+  };
+
+  const changeTaskStatus = (task: TrackerTask, status: TrackerTaskStatus) => {
+    if (status === 'completed' && task.status !== 'completed') {
+      const incompleteCount = task.subtasks.filter((subtask) => !subtask.completed).length;
+      if (incompleteCount > 0) {
+        setConfirmation({
+          title: 'Complete the subtasks first',
+          message: `Complete all ${incompleteCount} remaining subtask${incompleteCount === 1 ? '' : 's'} before completing this task.`,
+          kind: 'notice',
+        });
+        return;
+      }
+      setConfirmation({
+        title: 'Complete this task?',
+        message: `Mark "${task.title}" as completed?`,
+        confirmLabel: 'Complete task',
+        onConfirm: () => tracker.setStatus(task.id, status),
+      });
+      return;
+    }
+    tracker.setStatus(task.id, status);
   };
 
   const permanentlyDelete = (task: TrackerTask) => {
-    if (window.confirm(`Permanently delete "${task.title}"? This cannot be undone.`)) tracker.deleteTask(task.id);
+    setConfirmation({
+      title: 'Permanently delete task?',
+      message: `Permanently delete "${task.title}"? This cannot be undone.`,
+      confirmLabel: 'Delete permanently',
+      onConfirm: () => tracker.deleteTask(task.id),
+    });
   };
 
   const quickCreateTask = (event: FormEvent) => {
@@ -292,7 +324,10 @@ export function TaskTrackerPage() {
                 onDrop={(event) => {
                   event.preventDefault();
                   const id = event.dataTransfer.getData('text/task-id');
-                  if (id) tracker.setStatus(id, status);
+                  if (id) {
+                    const task = tracker.tasks.find((item) => item.id === id);
+                    if (task) changeTaskStatus(task, status);
+                  }
                 }}
                 className="min-h-64 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/40"
               >
@@ -342,7 +377,7 @@ export function TaskTrackerPage() {
                   return (
                     <article key={task.id} className={`group rounded-xl border bg-white p-4 shadow-xs transition-shadow hover:shadow-sm dark:bg-slate-900 ${isOverdue(task, today) ? 'border-red-300 dark:border-red-900' : 'border-slate-200 dark:border-slate-800'}`}>
                       <div className="flex items-start gap-3">
-                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => tracker.setStatus(task.id, task.status === 'completed' ? 'todo' : 'completed')} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" aria-label={`Mark ${task.title} complete`} />
+                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => changeTaskStatus(task, task.status === 'completed' ? 'todo' : 'completed')} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" aria-label={`Mark ${task.title} complete`} />
                         <button type="button" onClick={() => setDetails(task)} className="min-w-0 flex-1 text-left">
                           <span className={`block truncate text-sm font-semibold ${task.status === 'completed' ? 'text-slate-400 line-through' : 'text-slate-900 dark:text-slate-100'}`}>{task.title}</span>
                           {task.description && <span className="mt-1 line-clamp-2 block text-xs leading-5 text-slate-500 dark:text-slate-400">{task.description}</span>}
@@ -465,19 +500,18 @@ export function TaskTrackerPage() {
 
   if (details) {
     return (
-      <TaskDetails
-        task={details}
-        categoryName={tracker.categories.find((category) => category.id === details.categoryId)?.name}
-        onClose={() => { setDetails(null); setSection('tasks'); }}
-        onStatusChange={(status) => tracker.setStatus(details.id, status)}
-        onUpdate={(patch) => tracker.updateTask(details.id, patch)}
-        onDelete={() => {
-          if (confirmDelete(details)) {
-            setDetails(null);
-            setSection('tasks');
-          }
-        }}
-      />
+      <>
+        <TaskDetails
+          task={details}
+          categoryName={tracker.categories.find((category) => category.id === details.categoryId)?.name}
+          onClose={() => { setDetails(null); setSection('tasks'); }}
+          onStatusChange={(status) => changeTaskStatus(details, status)}
+          onUpdate={(patch) => tracker.updateTask(details.id, patch)}
+          onRequestConfirmation={(options) => setConfirmation(options)}
+          onDelete={() => confirmDelete(details)}
+        />
+        <ConfirmationModal options={confirmation} onClose={() => setConfirmation(null)} />
+      </>
     );
   }
 
@@ -508,7 +542,7 @@ export function TaskTrackerPage() {
             </div>
           )}
           {(section === 'overview' || section === 'tasks') && <button type="button" onClick={() => openAdd()} className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"><CirclePlus className="h-4 w-4" />New Task</button>}
-          {section === 'trash' && trashedTasks.length > 0 && <button type="button" onClick={() => { if (window.confirm(`Permanently delete all ${trashedTasks.length} trashed tasks?`)) trashedTasks.forEach((task) => tracker.deleteTask(task.id)); }} className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" />Empty Trash ({trashedTasks.length})</button>}
+          {section === 'trash' && trashedTasks.length > 0 && <button type="button" onClick={() => setConfirmation({ title: 'Empty Trash?', message: `Permanently delete all ${trashedTasks.length} trashed tasks? This cannot be undone.`, confirmLabel: 'Empty Trash', onConfirm: () => trashedTasks.forEach((task) => tracker.deleteTask(task.id)) })} className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" />Empty Trash ({trashedTasks.length})</button>}
         </div>
       </header>
 
@@ -581,7 +615,7 @@ export function TaskTrackerPage() {
                   return (
                     <article key={task.id} className={`rounded-xl border p-4 ${overdue ? 'border-red-300 dark:border-red-900' : 'border-slate-200 dark:border-slate-800'}`}>
                       <div className="flex items-start gap-3">
-                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => tracker.setStatus(task.id, 'completed')} aria-label={`Complete ${task.title}`} className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded accent-indigo-600" />
+                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => changeTaskStatus(task, 'completed')} aria-label={`Complete ${task.title}`} className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded accent-indigo-600" />
                         <button type="button" onClick={() => setDetails(task)} className="min-w-0 flex-1 text-left">
                           <span className="flex items-start justify-between gap-3">
                             <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{task.title}</span>
@@ -628,7 +662,7 @@ export function TaskTrackerPage() {
           {trashedTasks.length > 0 ? trashedTasks.map((task) => (
             <article key={task.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
               <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="rounded bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">TASK</span><span className="truncate text-sm font-medium">{task.title}</span></div><p className="mt-1 text-xs text-slate-400">Deleted {task.trashedAt ? new Date(task.trashedAt).toLocaleString() : ''}</p></div>
-              <div className="flex items-center gap-2"><button type="button" onClick={() => tracker.restoreTask(task.id)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"><RotateCcw className="h-3.5 w-3.5" />Restore</button><button type="button" onClick={() => permanentlyDelete(task)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30" aria-label={`Permanently delete ${task.title}`}><Trash2 className="h-4 w-4" /></button></div>
+              <div className="flex items-center gap-2"><button type="button" onClick={() => setConfirmation({ title: 'Restore task?', message: `Restore "${task.title}" from Trash?`, confirmLabel: 'Restore task', onConfirm: () => tracker.restoreTask(task.id) })} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"><RotateCcw className="h-3.5 w-3.5" />Restore</button><button type="button" onClick={() => permanentlyDelete(task)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30" aria-label={`Permanently delete ${task.title}`}><Trash2 className="h-4 w-4" /></button></div>
             </article>
           )) : <div className="rounded-xl border border-dashed border-slate-300 py-16 text-center text-sm text-slate-500 dark:border-slate-700">Trash is empty.</div>}
         </section>
@@ -640,7 +674,7 @@ export function TaskTrackerPage() {
             <h2 className="font-semibold">Categories</h2>
             <p className="mt-1 text-sm text-slate-500">Create and remove categories used by Task Tracker tasks.</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {tracker.categories.map((category) => <span key={category.id} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: category.color }} />{category.name}<button type="button" onClick={() => { if (window.confirm(`Delete category "${category.name}"? Tasks in it will become uncategorized.`)) tracker.deleteCategory(category.id); }} className="rounded p-0.5 text-slate-400 hover:text-red-600" aria-label={`Delete ${category.name} category`}><X className="h-3.5 w-3.5" /></button></span>)}
+              {tracker.categories.map((category) => <span key={category.id} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: category.color }} />{category.name}<button type="button" onClick={() => setConfirmation({ title: 'Delete category?', message: `Delete category "${category.name}"? Tasks in it will become uncategorized.`, confirmLabel: 'Delete category', onConfirm: () => tracker.deleteCategory(category.id) })} className="rounded p-0.5 text-slate-400 hover:text-red-600" aria-label={`Delete ${category.name} category`}><X className="h-3.5 w-3.5" /></button></span>)}
               {tracker.categories.length === 0 && <p className="text-sm text-slate-400">No categories yet.</p>}
             </div>
             <form onSubmit={addCategoryFromSettings} className="mt-4 flex max-w-md gap-2">
@@ -654,7 +688,7 @@ export function TaskTrackerPage() {
             <h2 className="font-semibold">Tags</h2>
             <p className="mt-1 text-sm text-slate-500">Manage available task tags here. Remove a tag to remove it from existing tasks.</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {tracker.tags.map((tag) => <span key={tag.id} className="inline-flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">#{tag.name}<button type="button" onClick={() => { if (window.confirm(`Delete tag "#${tag.name}" from Task Tracker? It will be removed from existing tasks.`)) tracker.deleteTag(tag.id); }} className="rounded p-0.5 text-indigo-400 hover:text-red-600" aria-label={`Delete ${tag.name} tag`}><X className="h-3.5 w-3.5" /></button></span>)}
+              {tracker.tags.map((tag) => <span key={tag.id} className="inline-flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">#{tag.name}<button type="button" onClick={() => setConfirmation({ title: 'Delete tag?', message: `Delete tag "#${tag.name}" from Task Tracker? It will be removed from existing tasks.`, confirmLabel: 'Delete tag', onConfirm: () => tracker.deleteTag(tag.id) })} className="rounded p-0.5 text-indigo-400 hover:text-red-600" aria-label={`Delete ${tag.name} tag`}><X className="h-3.5 w-3.5" /></button></span>)}
               {tracker.tags.length === 0 && <p className="text-sm text-slate-400">No tags yet. Add tags here to make them selectable on tasks.</p>}
             </div>
             <form onSubmit={addTagFromSettings} className="mt-4 flex max-w-md gap-2">
@@ -677,8 +711,32 @@ export function TaskTrackerPage() {
           defaultDueDate={editing && !editing.id ? editing.dueDate : null}
           categories={tracker.categories}
           availableTags={tracker.tags.map((tag) => tag.name)}
+          onRequestConfirmation={(options) => setConfirmation(options)}
           onClose={() => { setFormOpen(false); setEditing(null); }}
           onSubmit={(input) => {
+            if (input.status === 'completed' && editing?.status !== 'completed') {
+              const incompleteCount = input.subtasks.filter((subtask) => !subtask.completed).length;
+              if (incompleteCount > 0) {
+                setConfirmation({
+                  title: 'Complete the subtasks first',
+                  message: `Complete all ${incompleteCount} remaining subtask${incompleteCount === 1 ? '' : 's'} before completing this task.`,
+                  kind: 'notice',
+                });
+                return;
+              }
+              setConfirmation({
+                title: 'Complete this task?',
+                message: `Mark "${input.title}" as completed?`,
+                confirmLabel: 'Complete task',
+                onConfirm: () => {
+                  if (editing?.id) tracker.updateTask(editing.id, input);
+                  else tracker.addTask(input);
+                  setFormOpen(false);
+                  setEditing(null);
+                },
+              });
+              return;
+            }
             if (editing?.id) tracker.updateTask(editing.id, input);
             else tracker.addTask(input);
             setFormOpen(false);
@@ -687,17 +745,20 @@ export function TaskTrackerPage() {
         />
       )}
 
+      <ConfirmationModal options={confirmation} onClose={() => setConfirmation(null)} />
+
     </section>
   );
 }
 
-function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, onSubmit }: {
+function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, onSubmit, onRequestConfirmation }: {
   task: TrackerTask | null;
   defaultDueDate: string | null;
   categories: Array<{ id: string; name: string; color: string }>;
   availableTags: string[];
   onClose: () => void;
   onSubmit: (input: TaskInput) => void;
+  onRequestConfirmation: (options: ConfirmationModalOptions) => void;
 }) {
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
@@ -818,7 +879,7 @@ function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, on
                 <>
                   <span className={`min-w-0 flex-1 truncate text-sm ${subtask.completed ? 'text-slate-400 line-through' : ''}`}>{subtask.title}</span>
                   <button type="button" onClick={() => { setEditingSubtaskId(subtask.id); setEditingSubtaskTitle(subtask.title); }} className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-indigo-600 dark:hover:bg-slate-800" aria-label={`Edit ${subtask.title}`}><Pencil className="h-4 w-4" /></button>
-                  <button type="button" onClick={() => setSubtasks((current) => current.filter((item) => item.id !== subtask.id))} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30" aria-label={`Delete ${subtask.title}`}><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => onRequestConfirmation({ title: 'Delete subtask?', message: `Delete subtask "${subtask.title}"?`, confirmLabel: 'Delete subtask', onConfirm: () => setSubtasks((current) => current.filter((item) => item.id !== subtask.id)) })} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30" aria-label={`Delete ${subtask.title}`}><Trash2 className="h-4 w-4" /></button>
                 </>
               )}
             </div>)}</div>}
@@ -844,13 +905,14 @@ function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, on
   );
 }
 
-function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, onDelete }: {
+function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, onDelete, onRequestConfirmation }: {
   task: TrackerTask;
   categoryName?: string;
   onClose: () => void;
   onStatusChange: (status: TrackerTaskStatus) => void;
   onUpdate: (patch: Partial<TaskInput>) => void;
   onDelete: () => void;
+  onRequestConfirmation: (options: ConfirmationModalOptions) => void;
 }) {
   const [subtaskInput, setSubtaskInput] = useState('');
   const [editingSubtaskId, setEditingSubtaskId] = useState<string | null>(null);
@@ -938,7 +1000,7 @@ function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, on
                   <>
                     <span className={`min-w-0 flex-1 truncate text-sm ${subtask.completed ? 'text-slate-400 line-through' : ''}`}>{subtask.title}</span>
                     <button type="button" onClick={() => { setEditingSubtaskId(subtask.id); setEditingSubtaskTitle(subtask.title); }} aria-label={`Edit ${subtask.title}`} className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-indigo-600"><Pencil className="h-4 w-4" /></button>
-                    <button type="button" onClick={() => onUpdate({ subtasks: task.subtasks.filter((item) => item.id !== subtask.id) })} aria-label={`Delete ${subtask.title}`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => onRequestConfirmation({ title: 'Delete subtask?', message: `Delete subtask "${subtask.title}"?`, confirmLabel: 'Delete subtask', onConfirm: () => onUpdate({ subtasks: task.subtasks.filter((item) => item.id !== subtask.id) }) })} aria-label={`Delete ${subtask.title}`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                   </>
                 )}
               </div>
