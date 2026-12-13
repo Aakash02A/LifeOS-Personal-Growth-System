@@ -33,6 +33,11 @@ import {
   savingsGoalsArraySchema,
   transactionsArraySchema,
 } from '../modules/money/schemas';
+import {
+  trackerCategoriesArraySchema,
+  trackerTagsArraySchema,
+  trackerTasksArraySchema,
+} from '../modules/tasks/schemas';
 import type { UserSettings } from '../types/settings';
 import type { StorageKey, StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
@@ -160,6 +165,9 @@ const COLLECTION_SCHEMA_MAP: Partial<Record<StorageKey, z.ZodType<unknown>>> = {
   [STORAGE_KEYS.WEEKLY_REVIEWS]: weeklyReviewsArraySchema,
   [STORAGE_KEYS.DOC_CATEGORIES]: docCategoriesArraySchema,
   [STORAGE_KEYS.DOCS]: docsArraySchema,
+  [STORAGE_KEYS.TRACKER_TASKS]: trackerTasksArraySchema,
+  [STORAGE_KEYS.TRACKER_CATEGORIES]: trackerCategoriesArraySchema,
+  [STORAGE_KEYS.TRACKER_TAGS]: trackerTagsArraySchema,
 };
 
 export function getSchemaForKey(key: StorageKey): KeySchemaDescriptor | null {

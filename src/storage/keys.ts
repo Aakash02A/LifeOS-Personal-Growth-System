@@ -46,6 +46,11 @@ export const STORAGE_KEYS = {
   // Docs (Personal Library)
   DOC_CATEGORIES: 'lifeos:docCategories',
   DOCS: 'lifeos:docs',
+
+  // Independent Task Tracker
+  TRACKER_TASKS: 'lifeos:trackerTasks',
+  TRACKER_CATEGORIES: 'lifeos:trackerCategories',
+  TRACKER_TAGS: 'lifeos:trackerTags',
 } as const satisfies Record<string, StorageKey>;
 
 export type KnownStorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -78,6 +83,9 @@ export const KEY_LABELS: Record<KnownStorageKey, string> = {
   [STORAGE_KEYS.WEEKLY_REVIEWS]: 'Weekly Reviews',
   [STORAGE_KEYS.DOC_CATEGORIES]: 'Doc Categories',
   [STORAGE_KEYS.DOCS]: 'Docs',
+  [STORAGE_KEYS.TRACKER_TASKS]: 'Task Tracker Tasks',
+  [STORAGE_KEYS.TRACKER_CATEGORIES]: 'Task Tracker Categories',
+  [STORAGE_KEYS.TRACKER_TAGS]: 'Task Tracker Tags',
 };
 
 export function getKeyLabel(key: string): string {

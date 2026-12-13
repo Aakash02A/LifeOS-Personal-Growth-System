@@ -9,6 +9,7 @@ import { HealthPage } from '../modules/health/HealthPage';
 import { LearnPage } from '../modules/learn/LearnPage';
 import { MindPage } from '../modules/mind/MindPage';
 import { MoneyPage } from '../modules/money/MoneyPage';
+import { TaskTrackerPage } from '../modules/tasks/TaskTrackerPage';
 import { Layout } from './Layout';
 import { ReportsPage } from './ReportsPage';
 import { SettingsPage } from './SettingsPage';
@@ -19,6 +20,7 @@ export function AppRoutes() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/tasks" element={<TaskTrackerPage />} />
           <Route path="/health" element={<HealthPage />} />
           <Route path="/mind" element={<MindPage />} />
           <Route path="/learn" element={<LearnPage />} />
