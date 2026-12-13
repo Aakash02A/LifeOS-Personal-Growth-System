@@ -113,7 +113,6 @@ export function useTaskTracker() {
       ...input,
       recurrenceParentId: null,
       completedAt: input.status === 'completed' ? now : null,
-      archivedAt: null,
       trashedAt: null,
       createdAt: now,
       updatedAt: now,
@@ -170,7 +169,6 @@ export function useTaskTracker() {
             progress: 0,
             recurrenceParentId: parentId,
             completedAt: null,
-            archivedAt: null,
             trashedAt: null,
             createdAt: now,
             updatedAt: now,
@@ -182,22 +180,13 @@ export function useTaskTracker() {
     persistTasks(next);
   };
 
-  const archiveTask = (id: string): void => {
-    const now = getIsoTimestamp();
-    persistTasks(tasks.map((task) => task.id === id ? { ...task, archivedAt: now, trashedAt: null, updatedAt: now } : task));
-  };
-
   const restoreTask = (id: string): void => {
     persistTasks(tasks.map((task) => task.id === id ? { ...task, trashedAt: null, updatedAt: getIsoTimestamp() } : task));
   };
 
-  const restoreArchivedTask = (id: string): void => {
-    persistTasks(tasks.map((task) => task.id === id ? { ...task, archivedAt: null, updatedAt: getIsoTimestamp() } : task));
-  };
-
   const trashTask = (id: string): void => {
     const now = getIsoTimestamp();
-    persistTasks(tasks.map((task) => task.id === id ? { ...task, archivedAt: null, trashedAt: now, updatedAt: now } : task));
+    persistTasks(tasks.map((task) => task.id === id ? { ...task, trashedAt: now, updatedAt: now } : task));
   };
 
   const deleteTask = (id: string): void => {
@@ -235,9 +224,7 @@ export function useTaskTracker() {
     addTask,
     updateTask,
     setStatus,
-    archiveTask,
     restoreTask,
-    restoreArchivedTask,
     trashTask,
     deleteTask,
     addCategory,

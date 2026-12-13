@@ -238,13 +238,13 @@ describe('FileAdapter & fileStorageManager', () => {
 
     await manager.initialize();
 
-    // File data hydrated cache AND migrated v7 -> v9
+    // File data hydrated cache AND migrated v7 -> v11
     const tasks = client.get(STORAGE_KEYS.TASKS, tasksArraySchema, []);
     expect(tasks).toHaveLength(1);
     expect(tasks[0]?.title).toBe('From disk file');
 
     const meta = client.get(STORAGE_KEYS.META, metaSchema, { schemaVersion: 0, updatedAt: '' });
-    expect(meta.schemaVersion).toBe(9);
+    expect(meta.schemaVersion).toBe(11);
     expect(client.hasKey(STORAGE_KEYS.DOC_CATEGORIES)).toBe(true);
     expect(manager.getState().status).toBe('saved');
   });

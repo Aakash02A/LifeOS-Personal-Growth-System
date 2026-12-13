@@ -2,8 +2,15 @@ import { routinesArraySchema } from '../modules/discipline/schemas';
 import { mergeDefaultDocCategories } from '../modules/docs/constants';
 import { docCategoriesArraySchema } from '../modules/docs/schemas';
 import { stressActivitiesArraySchema } from '../modules/mind/schemas';
+import { DEFAULT_TRACKER_TAGS } from '../modules/tasks/constants';
+import {
+  trackerTagsArraySchema,
+  trackerTasksArraySchema,
+} from '../modules/tasks/schemas';
+import type { TrackerTag } from '../modules/tasks/types';
 import type { StorageKey, StorageMeta } from '../types/storage';
 import { getIsoTimestamp } from '../utils/date';
+import { generateId } from '../utils/id';
 import { CURRENT_SCHEMA_VERSION, STORAGE_KEYS } from './keys';
 import {
   collectionArraySchema,
@@ -209,6 +216,60 @@ export const migrations: StorageMigration[] = [
         hasSeenWelcome,
         updatedAt: getIsoTimestamp(),
       });
+    },
+  },
+  {
+    version: 10,
+    description: 'Seed default Task Tracker tags and preserve task tags',
+    migrate: (client) => {
+      const tagsKeyExists = client.hasKey(STORAGE_KEYS.TRACKER_TAGS);
+      const existingTags = tagsKeyExists
+        ? client.readResult(STORAGE_KEYS.TRACKER_TAGS, trackerTagsArraySchema, [])
+        : { data: [], corrupted: false };
+      if (existingTags.corrupted) return;
+
+      const taskTags = client.hasKey(STORAGE_KEYS.TRACKER_TASKS)
+        ? client.readResult(STORAGE_KEYS.TRACKER_TASKS, trackerTasksArraySchema, [])
+        : { data: [], corrupted: false };
+      const now = getIsoTimestamp();
+      const names = new Set(existingTags.data.map((tag) => tag.name.toLowerCase()));
+      const tags: TrackerTag[] = [...existingTags.data];
+      const namesToAdd = [
+        ...(taskTags.corrupted ? [] : taskTags.data.flatMap((task) => task.tags)),
+        ...DEFAULT_TRACKER_TAGS,
+      ];
+
+      for (const name of namesToAdd) {
+        const normalizedName = name.trim();
+        const key = normalizedName.toLowerCase();
+        if (!normalizedName || names.has(key)) continue;
+        names.add(key);
+        tags.push({
+          id: generateId(),
+          name: normalizedName,
+          color: '#6366f1',
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      if (tags.length !== existingTags.data.length || !tagsKeyExists) {
+        client.set(STORAGE_KEYS.TRACKER_TAGS, trackerTagsArraySchema, tags);
+      }
+    },
+  },
+  {
+    version: 11,
+    description: 'Move archived Task Tracker tasks into Trash',
+    migrate: (client) => {
+      if (!client.hasKey(STORAGE_KEYS.TRACKER_TASKS)) return;
+      const tasks = client.readResult(
+        STORAGE_KEYS.TRACKER_TASKS,
+        trackerTasksArraySchema,
+        [],
+      );
+      if (tasks.corrupted) return;
+      client.set(STORAGE_KEYS.TRACKER_TASKS, trackerTasksArraySchema, tasks.data);
     },
   },
 ];

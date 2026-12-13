@@ -29,15 +29,13 @@ const trackerTaskBaseSchema = baseRecordSchema.extend({
   recurrence: recurrenceSchema.nullable(),
   recurrenceParentId: uuidSchema.nullable(),
   completedAt: isoStringSchema.nullable(),
-  archivedAt: isoStringSchema.nullable().default(null),
+  archivedAt: isoStringSchema.nullable().optional(),
   trashedAt: isoStringSchema.nullable().optional(),
 });
 
 export const trackerTaskSchema = trackerTaskBaseSchema.transform((task) => {
-  if (task.trashedAt === undefined && task.archivedAt) {
-    return { ...task, archivedAt: null, trashedAt: task.archivedAt };
-  }
-  return { ...task, trashedAt: task.trashedAt ?? null };
+  const { archivedAt, ...currentTask } = task;
+  return { ...currentTask, trashedAt: task.trashedAt ?? archivedAt ?? null };
 });
 
 export const trackerTasksArraySchema = z.array(trackerTaskSchema);

@@ -28,7 +28,6 @@ export interface TrackerTask extends BaseRecord {
   recurrence: TaskRecurrence | null;
   recurrenceParentId: string | null;
   completedAt: string | null;
-  archivedAt: string | null;
   trashedAt: string | null;
 }
 

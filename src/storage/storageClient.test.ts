@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_TRACKER_TAGS } from '../modules/tasks/constants';
+import { trackerTagsArraySchema, trackerTasksArraySchema } from '../modules/tasks/schemas';
 import {
   STORAGE_KEYS,
   STORAGE_QUOTA_BYTES,
@@ -88,20 +90,23 @@ describe('storageClient & storage module', () => {
     expect(client.getCorruptedEntries()).toHaveLength(1);
   });
 
-  it('runs v1 through v9 migrations to initialize meta, default settings, and doc categories', () => {
+  it('runs v1 through v11 migrations to initialize meta, settings, and defaults', () => {
     const backend = createMemoryStorageBackend();
     const client = createStorageClient(backend);
 
     const result = runMigrations(client);
     expect(result.corrupted).toBe(false);
-    expect(result.currentVersion).toBe(9);
-    expect(result.appliedVersions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(result.currentVersion).toBe(11);
+    expect(result.appliedVersions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 
     const meta = client.get(STORAGE_KEYS.META, metaSchema, {
       schemaVersion: 0,
       updatedAt: '',
     });
-    expect(meta.schemaVersion).toBe(9);
+    expect(meta.schemaVersion).toBe(11);
+
+    const trackerTags = client.get(STORAGE_KEYS.TRACKER_TAGS, trackerTagsArraySchema, []);
+    expect(trackerTags.map((tag) => tag.name)).toEqual([...DEFAULT_TRACKER_TAGS]);
 
     const settings = client.get(
       STORAGE_KEYS.SETTINGS,
@@ -127,6 +132,101 @@ describe('storageClient & storage module', () => {
     // Re-running migrations is a no-op
     const secondRun = runMigrations(client);
     expect(secondRun.appliedVersions).toEqual([]);
+  });
+
+  it('seeds default tags once while preserving custom and task tags', () => {
+    const client = createStorageClient(createMemoryStorageBackend());
+    const now = new Date().toISOString();
+    const customTag = {
+      id: generateId(),
+      name: 'Custom',
+      color: '#123456',
+      createdAt: now,
+      updatedAt: now,
+    };
+    client.set(STORAGE_KEYS.META, metaSchema, {
+      schemaVersion: 9,
+      updatedAt: now,
+      lastExportAt: null,
+    });
+    client.set(STORAGE_KEYS.TRACKER_TAGS, trackerTagsArraySchema, [customTag]);
+    client.set(STORAGE_KEYS.TRACKER_TASKS, trackerTasksArraySchema, [{
+      id: generateId(),
+      title: 'Legacy task',
+      description: '',
+      status: 'todo',
+      priority: 'medium',
+      categoryId: null,
+      tags: ['Legacy'],
+      subtasks: [],
+      startDate: null,
+      dueDate: null,
+      dueTime: '',
+      estimatedDuration: null,
+      progress: 0,
+      notes: '',
+      reminder: null,
+      recurrence: null,
+      recurrenceParentId: null,
+      completedAt: null,
+      trashedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }]);
+
+    const result = runMigrations(client);
+    const tags = client.get(STORAGE_KEYS.TRACKER_TAGS, trackerTagsArraySchema, []);
+    expect(result.appliedVersions).toEqual([10, 11]);
+    expect(tags.map((tag) => tag.name)).toEqual([
+      'Custom',
+      'Legacy',
+      ...DEFAULT_TRACKER_TAGS,
+    ]);
+
+    client.set(STORAGE_KEYS.TRACKER_TAGS, trackerTagsArraySchema, []);
+    expect(runMigrations(client).appliedVersions).toEqual([]);
+    expect(client.get(STORAGE_KEYS.TRACKER_TAGS, trackerTagsArraySchema, [])).toEqual([]);
+  });
+
+  it('moves previously archived tracker tasks into Trash during migration', () => {
+    const backend = createMemoryStorageBackend();
+    const client = createStorageClient(backend);
+    const now = new Date().toISOString();
+    const taskId = generateId();
+    backend.setItem(STORAGE_KEYS.META, JSON.stringify({
+      schemaVersion: 10,
+      updatedAt: now,
+      lastExportAt: null,
+    }));
+    backend.setItem(STORAGE_KEYS.TRACKER_TASKS, JSON.stringify([{
+      id: taskId,
+      createdAt: now,
+      updatedAt: now,
+      title: 'Archived task',
+      description: '',
+      status: 'todo',
+      priority: 'medium',
+      categoryId: null,
+      tags: [],
+      subtasks: [],
+      startDate: null,
+      dueDate: null,
+      dueTime: '',
+      estimatedDuration: null,
+      progress: 0,
+      notes: '',
+      reminder: null,
+      recurrence: null,
+      recurrenceParentId: null,
+      completedAt: null,
+      archivedAt: now,
+      trashedAt: null,
+    }]));
+
+    expect(runMigrations(client).appliedVersions).toEqual([11]);
+    const tasks = client.get(STORAGE_KEYS.TRACKER_TASKS, trackerTasksArraySchema, []);
+    expect(tasks[0]?.trashedAt).toBe(now);
+    expect(tasks[0]).not.toHaveProperty('archivedAt');
   });
 
   it('performs an export and import round trip with Replace and Merge modes', () => {

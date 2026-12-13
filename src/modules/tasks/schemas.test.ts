@@ -21,22 +21,22 @@ const taskRecord = {
   completedAt: null,
 };
 
-describe('trackerTaskSchema archive migration', () => {
-  it('migrates existing soft-deleted tasks from archivedAt to trashedAt', () => {
+describe('trackerTaskSchema legacy archive migration', () => {
+  it('moves archived tasks into Trash', () => {
     const task = trackerTaskSchema.parse({ ...taskRecord, archivedAt: archivedTimestamp });
 
-    expect(task.archivedAt).toBeNull();
     expect(task.trashedAt).toBe(archivedTimestamp);
+    expect(task).not.toHaveProperty('archivedAt');
   });
 
-  it('keeps new archived tasks separate from trashed tasks', () => {
+  it('moves tasks with an explicit empty trashedAt into Trash', () => {
     const task = trackerTaskSchema.parse({
       ...taskRecord,
       archivedAt: archivedTimestamp,
       trashedAt: null,
     });
 
-    expect(task.archivedAt).toBe(archivedTimestamp);
-    expect(task.trashedAt).toBeNull();
+    expect(task.trashedAt).toBe(archivedTimestamp);
+    expect(task).not.toHaveProperty('archivedAt');
   });
 });

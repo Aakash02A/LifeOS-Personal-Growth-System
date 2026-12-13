@@ -1,5 +1,4 @@
 import {
-  Archive,
   Bell,
   CalendarDays,
   Check,
@@ -11,7 +10,7 @@ import {
   GripVertical,
   LayoutGrid,
   List,
-  MoreHorizontal,
+  MoreVertical,
   Pencil,
   RotateCcw,
   Search,
@@ -27,7 +26,6 @@ import type { TaskPriority, TrackerTask, TrackerTaskStatus } from './types';
 type InternalSection =
   | 'overview'
   | 'tasks'
-  | 'archive'
   | 'trash'
   | 'settings';
 
@@ -36,7 +34,6 @@ type WorkspaceView = 'list' | 'kanban';
 const SECTION_TABS: Array<{ key: InternalSection; label: string }> = [
   { key: 'overview', label: 'Overview' },
   { key: 'tasks', label: 'Tasks' },
-  { key: 'archive', label: 'Archive' },
   { key: 'trash', label: 'Trash' },
   { key: 'settings', label: 'Settings' },
 ];
@@ -54,7 +51,7 @@ const priorityStyles: Record<TaskPriority, string> = {
 };
 
 function isOverdue(task: TrackerTask, today = getLocalDateString()) {
-  return task.status !== 'completed' && !task.archivedAt && !task.trashedAt && !!task.dueDate && task.dueDate < today;
+  return task.status !== 'completed' && !task.trashedAt && !!task.dueDate && task.dueDate < today;
 }
 
 function formatDate(date: string | null) {
@@ -90,7 +87,6 @@ export function TaskTrackerPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<TrackerTask | null>(null);
   const [details, setDetails] = useState<TrackerTask | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(new Date()));
   const [calendarMode, setCalendarMode] = useState<'month' | 'week'>('month');
   const [selectedDate, setSelectedDate] = useState(getLocalDateString());
@@ -103,8 +99,7 @@ export function TaskTrackerPage() {
   const [tagError, setTagError] = useState('');
 
   const today = getLocalDateString();
-  const activeTasks = tracker.tasks.filter((task) => !task.archivedAt && !task.trashedAt);
-  const archivedTasks = tracker.tasks.filter((task) => !!task.archivedAt && !task.trashedAt);
+  const activeTasks = tracker.tasks.filter((task) => !task.trashedAt);
   const trashedTasks = tracker.tasks.filter((task) => !!task.trashedAt);
   const focusTasks = activeTasks
     .filter((task) => task.status !== 'completed' && task.dueDate && task.dueDate <= today)
@@ -123,7 +118,7 @@ export function TaskTrackerPage() {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const now = Date.now();
     tracker.tasks.forEach((task) => {
-      if (!task.reminder || task.status === 'completed' || task.archivedAt || task.trashedAt || notifiedReminderIds.has(task.id)) return;
+      if (!task.reminder || task.status === 'completed' || task.trashedAt || notifiedReminderIds.has(task.id)) return;
       if (new Date(task.reminder).getTime() <= now) {
         new Notification(task.title, { body: task.description || 'Task reminder', tag: task.id });
         setNotifiedReminderIds((current) => new Set(current).add(task.id));
@@ -173,27 +168,6 @@ export function TaskTrackerPage() {
 
   const permanentlyDelete = (task: TrackerTask) => {
     if (window.confirm(`Permanently delete "${task.title}"? This cannot be undone.`)) tracker.deleteTask(task.id);
-  };
-
-  const toggleSelected = (id: string) => {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const bulkComplete = () => {
-    selectedIds.forEach((id) => tracker.setStatus(id, 'completed'));
-    setSelectedIds(new Set());
-  };
-
-  const bulkDelete = () => {
-    if (selectedIds.size === 0) return;
-    if (!window.confirm(`Move ${selectedIds.size} selected tasks to Trash?`)) return;
-    selectedIds.forEach(tracker.trashTask);
-    setSelectedIds(new Set());
   };
 
   const quickCreateTask = (event: FormEvent) => {
@@ -268,14 +242,14 @@ export function TaskTrackerPage() {
       >
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-sm font-semibold leading-5 text-slate-900 dark:text-slate-100">{task.title}</h3>
-          <button
-            type="button"
-            onClick={(event) => { event.stopPropagation(); openEdit(task); }}
-            className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
-            aria-label={`Edit ${task.title}`}
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={(event) => { event.stopPropagation(); openEdit(task); }} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800" aria-label={`Edit ${task.title}`}>
+              <MoreVertical className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={(event) => { event.stopPropagation(); confirmDelete(task); }} className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30" aria-label={`Move ${task.title} to Trash`}>
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
         </div>
         {task.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">{task.description}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -376,11 +350,17 @@ export function TaskTrackerPage() {
                         <span className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold ${priorityStyles[task.priority]}`}>{task.priority[0].toUpperCase() + task.priority.slice(1)}</span>
                       </div>
                       <div className="ml-7 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-                        <span className={isOverdue(task, today) ? 'font-semibold text-red-600 dark:text-red-400' : 'text-slate-500'}>{task.dueDate ? `${formatDate(task.dueDate)}${isOverdue(task, today) ? ' (Overdue)' : ''}` : 'No due date'}</span>
+                        <span className={`inline-flex items-center gap-1 ${isOverdue(task, today) ? 'font-semibold text-red-600 dark:text-red-400' : 'text-slate-500'}`}>
+                          {isOverdue(task, today) && <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {task.dueDate ? `${formatDate(task.dueDate)}${isOverdue(task, today) ? ' (Overdue)' : ''}` : 'No due date'}
+                        </span>
                         {task.subtasks.length > 0 && <span className="text-slate-500">{completedSubtasks}/{task.subtasks.length} subtasks</span>}
                         {category && <span className="text-slate-600 dark:text-slate-300">• {category.name}</span>}
                         {task.tags.map((tag) => <span key={tag} className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300">#{tag}</span>)}
-                        <button type="button" aria-pressed={selectedIds.has(task.id)} onClick={() => toggleSelected(task.id)} aria-label={`${selectedIds.has(task.id) ? 'Deselect' : 'Select'} ${task.title}`} className={`ml-auto rounded p-1 ${selectedIds.has(task.id) ? 'text-indigo-600' : 'text-slate-400 opacity-100 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100'}`}><CheckSquare className="h-4 w-4" /></button>
+                        <div className="ml-auto flex shrink-0 items-center gap-1">
+                          <button type="button" onClick={() => openEdit(task)} aria-label={`Edit ${task.title}`} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><MoreVertical className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => confirmDelete(task)} aria-label={`Move ${task.title} to Trash`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" /></button>
+                        </div>
                       </div>
                     </article>
                   );
@@ -489,11 +469,6 @@ export function TaskTrackerPage() {
         task={details}
         categoryName={tracker.categories.find((category) => category.id === details.categoryId)?.name}
         onClose={() => { setDetails(null); setSection('tasks'); }}
-        onArchive={() => {
-          tracker.archiveTask(details.id);
-          setDetails(null);
-          setSection('archive');
-        }}
         onStatusChange={(status) => tracker.setStatus(details.id, status)}
         onUpdate={(patch) => tracker.updateTask(details.id, patch)}
         onDelete={() => {
@@ -518,8 +493,8 @@ export function TaskTrackerPage() {
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{section === 'tasks' ? 'All Tasks' : section === 'archive' ? 'Archive' : section === 'trash' ? 'Trash' : 'Task Tracker Settings'}</h1>
-              <p className="mt-1 text-sm text-slate-500">{section === 'tasks' ? `${activeTasks.length} task${activeTasks.length === 1 ? '' : 's'}` : section === 'archive' ? 'Archived tasks are kept here until you restore or delete them.' : section === 'trash' ? 'Deleted tasks can be restored or removed permanently.' : 'Manage categories and reminders.'}</p>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{section === 'tasks' ? 'All Tasks' : section === 'trash' ? 'Trash' : 'Task Tracker Settings'}</h1>
+              <p className="mt-1 text-sm text-slate-500">{section === 'tasks' ? `${activeTasks.length} task${activeTasks.length === 1 ? '' : 's'}` : section === 'trash' ? 'Deleted tasks can be restored or removed permanently.' : 'Manage categories and reminders.'}</p>
             </>
           )}
         </div>
@@ -643,27 +618,8 @@ export function TaskTrackerPage() {
             <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">{([{ key: 'all', label: 'All Statuses' }, { key: 'todo', label: 'To Do' }, { key: 'in-progress', label: 'In Progress' }, { key: 'completed', label: 'Completed' }] as const).map(({ key, label }) => <button type="button" key={key} onClick={() => setStatusTab(key)} className={`rounded-lg px-3 py-2 text-xs font-medium ${statusTab === key ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100' : 'text-slate-500'}`}>{label}</button>)}</div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="mr-1 text-slate-400">Priority:</span>{(['all', 'high', 'medium', 'low'] as const).map((priority) => <button type="button" key={priority} onClick={() => setPriorityFilter(priority)} className={`rounded-lg border px-2.5 py-1.5 capitalize ${priorityFilter === priority ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}>{priority === 'all' ? 'All' : priority === 'high' ? 'Urgent' : priority}</button>)}</div>
           </div>
-          {selectedIds.size > 0 && <div className="flex items-center justify-end gap-2 text-xs"><span className="text-slate-500">{selectedIds.size} selected</span><button type="button" onClick={bulkComplete} className="rounded-md border border-slate-200 px-2 py-1.5 dark:border-slate-700">Complete</button><button type="button" onClick={bulkDelete} className="rounded-md border border-red-200 px-2 py-1.5 text-red-600 dark:border-red-900">Move to trash</button></div>}
           {view === 'kanban' ? renderKanban(sectionTasks) : renderTable(sectionTasks)}
         </div>
-      )}
-
-      {section === 'archive' && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 text-sm text-slate-500"><RotateCcw className="h-4 w-4" />Archived tasks ({archivedTasks.length})</div>
-          {archivedTasks.length > 0 ? archivedTasks.map((task) => (
-            <article key={task.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><span className="rounded bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">ARCHIVED</span><span className="truncate text-sm font-medium">{task.title}</span></div>
-                <p className="mt-1 text-xs text-slate-400">Archived {new Date(task.archivedAt ?? task.updatedAt).toLocaleString()}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => tracker.restoreArchivedTask(task.id)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"><RotateCcw className="h-3.5 w-3.5" />Restore to Tasks</button>
-                <button type="button" onClick={() => confirmDelete(task)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"><Trash2 className="h-3.5 w-3.5" />Move to Trash</button>
-              </div>
-            </article>
-          )) : <div className="rounded-xl border border-dashed border-slate-300 py-16 text-center text-sm text-slate-500 dark:border-slate-700">No archived tasks.</div>}
-        </section>
       )}
 
       {section === 'trash' && (
@@ -888,11 +844,10 @@ function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, on
   );
 }
 
-function TaskDetails({ task, categoryName, onClose, onArchive, onStatusChange, onUpdate, onDelete }: {
+function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, onDelete }: {
   task: TrackerTask;
   categoryName?: string;
   onClose: () => void;
-  onArchive: () => void;
   onStatusChange: (status: TrackerTaskStatus) => void;
   onUpdate: (patch: Partial<TaskInput>) => void;
   onDelete: () => void;
@@ -932,7 +887,6 @@ function TaskDetails({ task, categoryName, onClose, onArchive, onStatusChange, o
       <header className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400"><ChevronLeft className="h-4 w-4" />Back to All Tasks</button>
         <div className="flex items-center gap-4">
-          <button type="button" onClick={onArchive} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400"><Archive className="h-4 w-4" />Archive Task</button>
           <button type="button" onClick={onDelete} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400"><Trash2 className="h-4 w-4" />Delete Task</button>
         </div>
       </header>
