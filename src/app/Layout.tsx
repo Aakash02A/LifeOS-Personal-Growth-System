@@ -48,8 +48,8 @@ export function Layout() {
       <Sidebar />
 
       <div className="md:pl-64 print:pl-0 flex flex-col min-h-screen">
-        {/* Non-sticky mobile header keeps total fixed mobile chrome under 10% viewport height */}
-        <header className="md:hidden print:hidden flex items-center justify-between px-4 h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <header className="md:hidden print:hidden fixed top-0 left-0 right-0 z-40 pt-[env(safe-area-inset-top)] border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex items-center justify-between px-4 h-14">
           <div className="min-w-0">
             <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
               LifeOS
@@ -84,12 +84,13 @@ export function Layout() {
               )}
             </button>
           </div>
+          </div>
         </header>
 
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 w-full max-w-6xl print:max-w-none mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 md:pb-10 print:p-0 focus:outline-none"
+          className="flex-1 w-full max-w-6xl print:max-w-none mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-8 md:pb-10 print:p-0 focus:outline-none"
         >
           <OfflineIndicator />
           <PWAUpdateBanner />

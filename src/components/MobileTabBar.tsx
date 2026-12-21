@@ -44,7 +44,7 @@ export function MobileTabBar() {
             role="dialog"
             aria-modal="true"
             aria-label="More navigation destinations"
-            className="relative z-10 rounded-t-2xl border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-3 pb-6"
+            className="relative z-10 rounded-t-2xl border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
           >
             <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-4" />
             <div className="flex items-center justify-between mb-3">
@@ -88,9 +88,9 @@ export function MobileTabBar() {
 
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden print:hidden fixed bottom-0 left-0 right-0 z-40 h-16 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md"
+        className="md:hidden print:hidden fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)] border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
       >
-        <div className="grid grid-cols-5 h-full">
+        <div className="grid grid-cols-5 h-16">
           {primaryItems.map((item) => {
             const Icon = item.icon;
             return (
