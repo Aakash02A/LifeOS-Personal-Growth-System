@@ -7,6 +7,7 @@ import {
   FolderOpen,
   FolderSync,
   HardDrive,
+  HelpCircle,
   Lock,
   Plus,
   RotateCcw,
@@ -31,6 +32,7 @@ import {
 } from '../utils/format';
 import { isValidPinFormat, verifyPin } from '../utils/pin';
 import { usePwaInstall } from '../utils/usePwaInstall';
+import { AboutHelpCenter } from './help/AboutHelpCenter';
 import { useSettings } from './useSettings';
 
 export function SettingsPage() {
@@ -60,6 +62,7 @@ export function SettingsPage() {
     disconnectStorageFile,
   } = useSettings();
   const { canInstall, isInstalled, isIOS, isEmbedded, install } = usePwaInstall();
+  const [settingsView, setSettingsView] = useState<'preferences' | 'help'>('preferences');
   const [showInstallSteps, setShowInstallSteps] = useState(false);
   const [manifestFound, setManifestFound] = useState(false);
   const [swActive, setSwActive] = useState(false);
@@ -393,9 +396,48 @@ export function SettingsPage() {
           Settings
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Manage your local profile, appearance preferences, JSON backups, and browser storage.
+          Manage your local profile, appearance preferences, JSON backups, browser storage, and help documentation.
         </p>
       </header>
+
+      <div
+        role="tablist"
+        aria-label="Settings sections"
+        className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={settingsView === 'preferences'}
+          onClick={() => setSettingsView('preferences')}
+          className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+            settingsView === 'preferences'
+              ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+          }`}
+        >
+          Preferences & Data
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={settingsView === 'help'}
+          onClick={() => setSettingsView('help')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+            settingsView === 'help'
+              ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+          }`}
+        >
+          <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>About & Help</span>
+        </button>
+      </div>
+
+      {settingsView === 'help' ? (
+        <AboutHelpCenter />
+      ) : (
+        <>
 
       {/* Profile & Preferences */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-6">
@@ -1621,6 +1663,8 @@ export function SettingsPage() {
           </p>
         )}
       </div>
+        </>
+      )}
     </section>
   );
 }
