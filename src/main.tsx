@@ -1,15 +1,12 @@
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
+import { initPwaUpdater } from './app/pwaUpdater';
 import './index.css';
 import { fileStorageManager } from './storage';
 import { initPwaInstallCapture } from './utils/usePwaInstall';
 
 initPwaInstallCapture();
-
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({ immediate: true });
-}
+initPwaUpdater();
 
 async function bootstrap() {
   try {

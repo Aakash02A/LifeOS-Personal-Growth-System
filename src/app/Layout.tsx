@@ -5,6 +5,7 @@ import { MobileTabBar } from '../components/MobileTabBar';
 import { OfflineIndicator } from '../components/OfflineIndicator';
 import { OnboardingModal } from '../components/OnboardingModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
+import { PWAUpdateBanner } from '../components/PWAUpdateBanner';
 import { RecoveryScreen } from '../components/RecoveryScreen';
 import { Sidebar } from '../components/Sidebar';
 import { WelcomeModal } from '../components/WelcomeModal';
@@ -91,6 +92,7 @@ export function Layout() {
           className="flex-1 w-full max-w-6xl print:max-w-none mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 md:pb-10 print:p-0 focus:outline-none"
         >
           <OfflineIndicator />
+          <PWAUpdateBanner />
 
           {storageLocation.mode === 'file' && storageLocation.status === 'needs-permission' && (
             <div
