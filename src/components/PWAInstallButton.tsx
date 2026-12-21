@@ -1,13 +1,13 @@
 import { Download, Share, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { usePWAInstall } from '../app/usePWAInstall';
+import { usePwaInstall } from '../utils/usePwaInstall';
 
 interface PWAInstallButtonProps {
   variant?: 'sidebar' | 'compact' | 'card';
 }
 
 export function PWAInstallButton({ variant = 'sidebar' }: PWAInstallButtonProps) {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const { canInstall: isInstallable, isInstalled, isIOS, install } = usePwaInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { WifiOff } from 'lucide-react';
-import { useOnlineStatus } from '../app/usePWAInstall';
+import { useOnlineStatus } from '../utils/usePwaInstall';
 
 export function OfflineIndicator() {
   const isOnline = useOnlineStatus();
