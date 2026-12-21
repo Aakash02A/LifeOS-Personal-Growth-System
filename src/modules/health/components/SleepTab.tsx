@@ -69,13 +69,13 @@ export function SleepTab({
   };
 
   const isDark = theme === 'dark';
-  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
-  const axisColor = isDark ? '#94A3B8' : '#64748B';
-  const barColor = isDark ? '#60A5FA' : '#2563EB';
-  const targetColor = isDark ? '#34D399' : '#16A34A';
-  const tooltipBg = isDark ? '#0F172A' : '#FFFFFF';
-  const tooltipBorder = isDark ? '#334155' : '#E2E8F0';
-  const tooltipText = isDark ? '#F1F5F9' : '#0F172A';
+  const gridColor = isDark ? '#22332B' : '#D9E2DD';
+  const axisColor = isDark ? '#93A69D' : '#5B6B64';
+  const barColor = isDark ? '#1B7F5A' : '#0B3D2E';
+  const targetColor = isDark ? '#34D399' : '#0E9F6E';
+  const tooltipBg = isDark ? '#111C17' : '#FFFFFF';
+  const tooltipBorder = isDark ? '#22332B' : '#D9E2DD';
+  const tooltipText = isDark ? '#E8F3EE' : '#14201B';
 
   return (
     <div className="space-y-6">
@@ -257,7 +257,7 @@ export function SleepTab({
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <Moon
-                    className="h-4 w-4 text-indigo-500 mt-0.5 shrink-0"
+                    className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399] mt-0.5 shrink-0"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">

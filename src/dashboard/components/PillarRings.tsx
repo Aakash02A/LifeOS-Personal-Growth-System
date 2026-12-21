@@ -1,15 +1,18 @@
 import { Link } from 'react-router-dom';
+import { getPillarColor } from '../../app/brandTheme';
+import type { ThemeMode } from '../../types/common';
 import type { PillarScore } from '../services/scores';
 
 interface PillarRingsProps {
   pillars: PillarScore[];
   overallScore: number;
+  theme: ThemeMode;
 }
 
 const RING_RADIUS = 32;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-export function PillarRings({ pillars, overallScore }: PillarRingsProps) {
+export function PillarRings({ pillars, overallScore, theme }: PillarRingsProps) {
   return (
     <section
       aria-label="Five-pillar progress"
@@ -31,6 +34,7 @@ export function PillarRings({ pillars, overallScore }: PillarRingsProps) {
         {pillars.map((pillar) => {
           const offset =
             RING_CIRCUMFERENCE - (pillar.score / 100) * RING_CIRCUMFERENCE;
+          const pillarColor = getPillarColor(pillar.id, theme);
 
           return (
             <Link
@@ -50,7 +54,7 @@ export function PillarRings({ pillars, overallScore }: PillarRingsProps) {
                     r={RING_RADIUS}
                     fill="none"
                     strokeWidth="6"
-                    className="stroke-slate-100 dark:stroke-slate-800"
+                    stroke="var(--brand-border)"
                   />
                   <circle
                     cx="40"
@@ -61,11 +65,8 @@ export function PillarRings({ pillars, overallScore }: PillarRingsProps) {
                     strokeLinecap="round"
                     strokeDasharray={RING_CIRCUMFERENCE}
                     strokeDashoffset={offset}
-                    className={
-                      pillar.isConfigured
-                        ? 'stroke-blue-600 dark:stroke-blue-500 transition-all duration-300'
-                        : 'stroke-slate-300 dark:stroke-slate-700'
-                    }
+                    stroke={pillarColor}
+                    className="transition-all duration-300"
                   />
                 </svg>
                 <span

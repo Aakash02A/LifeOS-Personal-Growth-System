@@ -44,8 +44,18 @@ const SettingsPage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
-      Loading…
+    <div className="py-16 flex flex-col items-center justify-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+      <img
+        src="/brand/symbol-color-light.svg"
+        alt="LifeOS"
+        className="h-10 w-10 dark:hidden animate-pulse"
+      />
+      <img
+        src="/brand/symbol-color-dark.svg"
+        alt="LifeOS"
+        className="h-10 w-10 hidden dark:block animate-pulse"
+      />
+      <span>Loading…</span>
     </div>
   );
 }

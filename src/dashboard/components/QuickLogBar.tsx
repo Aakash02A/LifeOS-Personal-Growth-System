@@ -178,7 +178,7 @@ export function QuickLogBar({
           }}
           className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors whitespace-nowrap"
         >
-          <Droplets className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+          <Droplets className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399] shrink-0" aria-hidden="true" />
           <span>Water</span>
         </button>
 
@@ -187,7 +187,7 @@ export function QuickLogBar({
           onClick={openMoodModal}
           className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors whitespace-nowrap"
         >
-          <Smile className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+          <Smile className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399] shrink-0" aria-hidden="true" />
           <span>Mood</span>
         </button>
 
@@ -196,7 +196,7 @@ export function QuickLogBar({
           onClick={openExpenseModal}
           className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors whitespace-nowrap"
         >
-          <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+          <Wallet className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399] shrink-0" aria-hidden="true" />
           <span>Expense</span>
         </button>
 
@@ -205,7 +205,7 @@ export function QuickLogBar({
           onClick={openMeditationModal}
           className="min-h-[42px] inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors whitespace-nowrap"
         >
-          <Wind className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
+          <Wind className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399] shrink-0" aria-hidden="true" />
           <span>Meditation</span>
         </button>
       </div>

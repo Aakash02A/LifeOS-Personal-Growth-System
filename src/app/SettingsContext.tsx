@@ -110,7 +110,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', settings.theme === 'dark' ? '#0f172a' : '#f8fafc');
+      themeMeta.setAttribute('content', settings.theme === 'dark' ? '#0A110E' : '#F4F7F5');
     }
   }, [settings.theme]);
 

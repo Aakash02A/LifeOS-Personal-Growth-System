@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" role="img" aria-label="LifeOS symbol">
+  <g stroke-linejoin="round" stroke-width="3">
+    <polygon fill="#1B7F5A" stroke="#1B7F5A" points="-7,-18 9,-18 27,-41 -15,-41"/>
+    <polygon fill="#12A474" stroke="#12A474" points="-7,-18 9,-18 27,-41 -15,-41" transform="rotate(72)"/>
+    <polygon fill="#34D399" stroke="#34D399" points="-7,-18 9,-18 27,-41 -15,-41" transform="rotate(144)"/>
+    <polygon fill="#7FEBBB" stroke="#7FEBBB" points="-7,-18 9,-18 27,-41 -15,-41" transform="rotate(216)"/>
+    <polygon fill="#D1FAE5" stroke="#D1FAE5" points="-7,-18 9,-18 27,-41 -15,-41" transform="rotate(288)"/>
+  </g>
+  <circle fill="#FFFFFF" r="6.5"/>
+</svg>

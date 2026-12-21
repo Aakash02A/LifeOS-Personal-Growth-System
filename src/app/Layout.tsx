@@ -1,6 +1,7 @@
 import { AlertCircle, FolderSync, Lock, Moon, Sun } from 'lucide-react';
 import { Link, Outlet } from 'react-router-dom';
 import { AppLockScreen } from '../components/AppLockScreen';
+import { BrandLogo } from '../components/BrandLogo';
 import { MobileTabBar } from '../components/MobileTabBar';
 import { OnboardingModal } from '../components/OnboardingModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
@@ -52,9 +53,7 @@ export function Layout() {
         <header className="md:hidden print:hidden fixed top-0 left-0 right-0 z-40 pt-[env(safe-area-inset-top)] border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="flex items-center justify-between gap-2 px-4 h-14">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-              LifeOS
-            </span>
+            <BrandLogo variant="compact" />
             <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {settings.profileName}
             </span>

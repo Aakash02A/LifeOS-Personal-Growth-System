@@ -46,10 +46,13 @@ const STATUS_LABELS: Record<TrackerTaskStatus, string> = {
 };
 
 const priorityStyles: Record<TaskPriority, string> = {
-  high: 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300',
-  medium: 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
-  low: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  high: 'bg-red-50 text-[#DC2626] dark:bg-red-950/40 dark:text-red-400',
+  medium: 'bg-amber-50 text-[#D97706] dark:bg-amber-950/40 dark:text-amber-400',
+  low: 'bg-slate-100 text-[#64748B] dark:bg-slate-800 dark:text-slate-300',
 };
+
+const TINT_BADGE = 'bg-[#E6F8EF] text-[#0B3D2E] dark:bg-[rgba(52,211,153,0.12)] dark:text-[#7FEBBB]';
+const PRIMARY_BTN = 'bg-[#0E9F6E] text-white hover:bg-[#0B7D56] dark:bg-[#34D399] dark:text-[#0A110E] dark:hover:bg-[#6EE7B7]';
 
 function isOverdue(task: TrackerTask, today = getLocalDateString()) {
   return task.status !== 'completed' && !task.trashedAt && !!task.dueDate && task.dueDate < today;
@@ -302,7 +305,7 @@ export function TaskTrackerPage() {
         </div>
         {task.progress > 0 && (
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-            <div className="h-full rounded-full bg-blue-500" style={{ width: `${task.progress}%` }} />
+            <div className="h-full rounded-full bg-[#0E9F6E] dark:bg-[#34D399]" style={{ width: `${task.progress}%` }} />
           </div>
         )}
       </article>
@@ -336,14 +339,14 @@ export function TaskTrackerPage() {
                     <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{STATUS_LABELS[status]}</h2>
                     <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{columnTasks.length}</span>
                   </div>
-                  <button type="button" onClick={() => openAdd()} className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-blue-600 dark:hover:bg-slate-900" aria-label={`Add task to ${STATUS_LABELS[status]}`}>
+                  <button type="button" onClick={() => openAdd()} className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-[#0E9F6E] dark:hover:bg-slate-900 dark:hover:text-[#34D399]" aria-label={`Add task to ${STATUS_LABELS[status]}`}>
                     <CirclePlus className="h-4 w-4" />
                   </button>
                 </div>
                 <div className="max-h-[520px] space-y-2 overflow-y-auto pr-1">
                   {columnTasks.map(renderTaskCard)}
                   {columnTasks.length === 0 && (
-                    <button type="button" onClick={() => openAdd()} className="flex min-h-20 w-full items-center justify-center rounded-xl border border-dashed border-slate-300 text-xs text-slate-500 hover:border-blue-300 hover:bg-blue-50/40 dark:border-slate-700 dark:hover:bg-slate-900">
+                    <button type="button" onClick={() => openAdd()} className="flex min-h-20 w-full items-center justify-center rounded-xl border border-dashed border-slate-300 text-xs text-slate-500 hover:border-[#0E9F6E] hover:bg-[#E6F8EF]/60 dark:border-slate-700 dark:hover:border-[#34D399] dark:hover:bg-[rgba(52,211,153,0.08)]">
                       Add a task
                     </button>
                   )}
@@ -377,7 +380,7 @@ export function TaskTrackerPage() {
                   return (
                     <article key={task.id} className={`group rounded-xl border bg-white p-4 shadow-xs transition-shadow hover:shadow-sm dark:bg-slate-900 ${isOverdue(task, today) ? 'border-red-300 dark:border-red-900' : 'border-slate-200 dark:border-slate-800'}`}>
                       <div className="flex items-start gap-3">
-                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => changeTaskStatus(task, task.status === 'completed' ? 'todo' : 'completed')} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" aria-label={`Mark ${task.title} complete`} />
+                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => changeTaskStatus(task, task.status === 'completed' ? 'todo' : 'completed')} className="mt-1 h-4 w-4 shrink-0 accent-[#0E9F6E] dark:accent-[#34D399]" aria-label={`Mark ${task.title} complete`} />
                         <button type="button" onClick={() => setDetails(task)} className="min-w-0 flex-1 text-left">
                           <span className={`block truncate text-sm font-semibold ${task.status === 'completed' ? 'text-slate-400 line-through' : 'text-slate-900 dark:text-slate-100'}`}>{task.title}</span>
                           {task.description && <span className="mt-1 line-clamp-2 block text-xs leading-5 text-slate-500 dark:text-slate-400">{task.description}</span>}
@@ -391,7 +394,7 @@ export function TaskTrackerPage() {
                         </span>
                         {task.subtasks.length > 0 && <span className="text-slate-500">{completedSubtasks}/{task.subtasks.length} subtasks</span>}
                         {category && <span className="text-slate-600 dark:text-slate-300">• {category.name}</span>}
-                        {task.tags.map((tag) => <span key={tag} className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300">#{tag}</span>)}
+                        {task.tags.map((tag) => <span key={tag} className={`rounded px-1.5 py-0.5 ${TINT_BADGE}`}>#{tag}</span>)}
                         <div className="ml-auto flex shrink-0 items-center gap-1">
                           <button type="button" onClick={() => openEdit(task)} aria-label={`Edit ${task.title}`} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><MoreVertical className="h-4 w-4" /></button>
                           <button type="button" onClick={() => confirmDelete(task)} aria-label={`Move ${task.title} to Trash`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" /></button>
@@ -441,15 +444,15 @@ export function TaskTrackerPage() {
                 key={dateKey}
                 aria-label={`${dateKey}${dayTasks.length ? `, ${dayTasks.length} task${dayTasks.length === 1 ? '' : 's'}` : ''}`}
                 onClick={() => { setSelectedDate(dateKey); if (dayTasks.length) setDetails(dayTasks[0]); else openAdd(dateKey); }}
-                className={`flex min-h-8 flex-col items-center justify-center gap-0.5 border-b border-r border-slate-200 p-0.5 text-center transition hover:bg-blue-50/50 dark:border-slate-800 dark:hover:bg-blue-950/20 ${muted ? 'bg-slate-50/60 text-slate-400 dark:bg-slate-950/40' : 'bg-white dark:bg-slate-950'}`}
+                className={`flex min-h-8 flex-col items-center justify-center gap-0.5 border-b border-r border-slate-200 p-0.5 text-center transition hover:bg-[#E6F8EF]/60 dark:border-slate-800 dark:hover:bg-[rgba(52,211,153,0.08)] ${muted ? 'bg-slate-50/60 text-slate-400 dark:bg-slate-950/40' : 'bg-white dark:bg-slate-950'}`}
               >
-                <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${dateKey === today ? 'bg-blue-600 font-semibold text-white' : ''}`}>{date.getDate()}</span>
-                {dayTasks.length > 0 && <span className="flex h-1 gap-0.5">{dayTasks.slice(0, 3).map((task) => <i key={task.id} title={task.title} className={`h-1 w-1 rounded-full ${task.status === 'completed' ? 'bg-emerald-500' : isOverdue(task, today) ? 'bg-red-500' : 'bg-blue-500'}`} />)}</span>}
+                <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${dateKey === today ? 'bg-[#0E9F6E] font-semibold text-white dark:bg-[#34D399] dark:text-[#0A110E]' : ''}`}>{date.getDate()}</span>
+                {dayTasks.length > 0 && <span className="flex h-1 gap-0.5">{dayTasks.slice(0, 3).map((task) => <i key={task.id} title={task.title} className={`h-1 w-1 rounded-full ${task.status === 'completed' ? 'bg-[#0E9F6E] dark:bg-[#34D399]' : isOverdue(task, today) ? 'bg-red-500' : 'bg-[#0F5C44] dark:bg-[#12A474]'}`} />)}</span>}
               </button>
             );
           })}
         </div>
-        <div className="mt-auto flex items-center justify-between gap-1 px-2 py-1.5 text-[9px] text-slate-400"><span>{tasks.filter((task) => task.dueDate?.slice(0, 7) === `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`).length} due</span><span className="flex items-center gap-1.5"><i className="h-1.5 w-1.5 rounded-full bg-blue-500" />Pending <i className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Done <i className="h-1.5 w-1.5 rounded-full bg-red-500" />Late</span></div>
+        <div className="mt-auto flex items-center justify-between gap-1 px-2 py-1.5 text-[9px] text-slate-400"><span>{tasks.filter((task) => task.dueDate?.slice(0, 7) === `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}`).length} due</span><span className="flex items-center gap-1.5"><i className="h-1.5 w-1.5 rounded-full bg-[#0F5C44] dark:bg-[#12A474]" />Pending <i className="h-1.5 w-1.5 rounded-full bg-[#0E9F6E] dark:bg-[#34D399]" />Done <i className="h-1.5 w-1.5 rounded-full bg-red-500" />Late</span></div>
       </div>
     );
   };
@@ -479,12 +482,12 @@ export function TaskTrackerPage() {
         {hasActivity ? <div className="mt-3 flex flex-1 flex-col">
           <svg viewBox="0 0 700 140" role="img" aria-label={`${chartRange}-day task creation and completion trend`} className="min-h-28 w-full flex-1 overflow-visible">
             {[18, 68, 118].map((y) => <line key={y} x1="0" x2="700" y1={y} y2={y} stroke="currentColor" className="text-slate-100 dark:text-slate-800" strokeDasharray="3 5" />)}
-            <polyline points={makePoints('created')} fill="none" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5 4" />
-            <polyline points={makePoints('completed')} fill="none" stroke="#4f46e5" strokeWidth="3" />
-            {trend.map((item, index) => <circle key={item.label} cx={(index / Math.max(1, trend.length - 1)) * 700} cy={118 - (item.completed / maxTrend) * 100} r="2.5" fill="#4f46e5" />)}
+            <polyline points={makePoints('created')} fill="none" className="stroke-[#0F5C44] dark:stroke-[#12A474]" strokeWidth="2" strokeDasharray="5 4" />
+            <polyline points={makePoints('completed')} fill="none" className="stroke-[#0E9F6E] dark:stroke-[#34D399]" strokeWidth="3" />
+            {trend.map((item, index) => <circle key={item.label} cx={(index / Math.max(1, trend.length - 1)) * 700} cy={118 - (item.completed / maxTrend) * 100} r="2.5" className="fill-[#0E9F6E] dark:fill-[#34D399]" />)}
           </svg>
           <div className="flex justify-between text-[10px] text-slate-400"><span>{trend[0]?.label}</span><span>{trend[Math.floor(trend.length / 2)]?.label}</span><span>{trend[trend.length - 1]?.label}</span></div>
-          <div className="mt-3 flex gap-4 text-xs text-slate-500"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-indigo-600" />Completed</span><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-slate-400" />Created</span></div>
+          <div className="mt-3 flex gap-4 text-xs text-slate-500"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#0E9F6E] dark:bg-[#34D399]" />Completed</span><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#0F5C44] dark:bg-[#12A474]" />Created</span></div>
         </div> : <div className="flex min-h-36 flex-1 items-center justify-center px-4 text-center text-sm text-slate-400">Task activity will appear here as you create and complete tasks.</div>}
       </div>
     );
@@ -521,9 +524,8 @@ export function TaskTrackerPage() {
         <div>
           {section === 'overview' ? (
             <>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}</h1>
-              <p className="mt-1 text-sm text-slate-500">Here’s your day at a glance.</p>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}</h1>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
             </>
           ) : (
             <>
@@ -538,31 +540,31 @@ export function TaskTrackerPage() {
           )}
           {section === 'tasks' && (
             <div className="inline-flex rounded-lg border border-slate-200 p-1 dark:border-slate-800" role="group" aria-label="Task view">
-              {(['list', 'kanban'] as WorkspaceView[]).map((item) => <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)} className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3 text-xs font-medium capitalize ${view === item ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{item === 'list' ? <List className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />}{item}</button>)}
+              {(['list', 'kanban'] as WorkspaceView[]).map((item) => <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)} className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3 text-xs font-medium capitalize transition-colors ${view === item ? PRIMARY_BTN : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{item === 'list' ? <List className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />}{item}</button>)}
             </div>
           )}
-          {(section === 'overview' || section === 'tasks') && <button type="button" onClick={() => openAdd()} className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"><CirclePlus className="h-4 w-4" />New Task</button>}
+          {(section === 'overview' || section === 'tasks') && <button type="button" onClick={() => openAdd()} className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold shadow-sm transition-colors ${PRIMARY_BTN}`}><CirclePlus className="h-4 w-4" />New Task</button>}
           {section === 'trash' && trashedTasks.length > 0 && <button type="button" onClick={() => setConfirmation({ title: 'Empty Trash?', message: `Permanently delete all ${trashedTasks.length} trashed tasks? This cannot be undone.`, confirmLabel: 'Empty Trash', onConfirm: () => trashedTasks.forEach((task) => tracker.deleteTask(task.id)) })} className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" />Empty Trash ({trashedTasks.length})</button>}
         </div>
       </header>
 
       <nav aria-label="Task Tracker sections" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-800">
-        {SECTION_TABS.map((tab) => <button key={tab.key} type="button" onClick={() => setSection(tab.key)} aria-current={section === tab.key ? 'page' : undefined} className={`-mb-px min-h-11 shrink-0 border-b-2 px-4 text-sm font-medium transition-colors ${section === tab.key ? 'border-indigo-600 text-indigo-700 dark:text-indigo-300' : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'}`}>{tab.label}</button>)}
+        {SECTION_TABS.map((tab) => <button key={tab.key} type="button" onClick={() => setSection(tab.key)} aria-current={section === tab.key ? 'page' : undefined} className={`-mb-px min-h-11 shrink-0 border-b-2 px-4 text-sm font-medium transition-colors ${section === tab.key ? 'border-[#0E9F6E] text-[#0E9F6E] dark:border-[#34D399] dark:text-[#34D399]' : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'}`}>{tab.label}</button>)}
       </nav>
 
       {section === 'overview' && (
         <div className="space-y-5">
           <form onSubmit={quickCreateTask} className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-lg text-indigo-500">✦</span>
+            <span className="text-lg text-[#0E9F6E] dark:text-[#34D399]">✦</span>
             <input value={quickTaskTitle} onChange={(event) => setQuickTaskTitle(event.target.value)} placeholder="Capture a thought or task..." className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" aria-label="Quick add a task" />
-            <button type="submit" disabled={!quickTaskTitle.trim()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">+ Task</button>
+            <button type="submit" disabled={!quickTaskTitle.trim()} className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-40 ${PRIMARY_BTN}`}>+ Task</button>
           </form>
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {overviewCard('Total tasks', activeTasks.length, <List className="h-4 w-4" />, `${activeTasks.length - activeTasks.filter((task) => task.status === 'completed').length} active · ${activeTasks.filter((task) => task.status === 'completed').length} completed`, 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300')}
-            {overviewCard('Completed tasks', activeTasks.filter((task) => task.status === 'completed').length, <Check className="h-4 w-4" />, `${completionPercent}% of all tasks`, 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300')}
-            {overviewCard('Overdue tasks', activeTasks.filter((task) => isOverdue(task, today)).length, <Clock3 className="h-4 w-4" />, 'Need your attention', 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300')}
-            {overviewCard('Upcoming tasks', activeTasks.filter((task) => task.status !== 'completed' && task.dueDate && task.dueDate > today && task.dueDate <= (() => { const date = new Date(`${today}T12:00:00`); date.setDate(date.getDate() + 7); return getLocalDateString(date); })()).length, <CalendarDays className="h-4 w-4" />, 'Due in the next 7 days', 'bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-300')}
+            {overviewCard('Total tasks', activeTasks.length, <List className="h-4 w-4" />, `${activeTasks.length - activeTasks.filter((task) => task.status === 'completed').length} active · ${activeTasks.filter((task) => task.status === 'completed').length} completed`, 'bg-[#E6F8EF] text-[#0E9F6E] dark:bg-[rgba(52,211,153,0.12)] dark:text-[#34D399]')}
+            {overviewCard('Completed tasks', activeTasks.filter((task) => task.status === 'completed').length, <Check className="h-4 w-4" />, `${completionPercent}% of all tasks`, 'bg-[#E6F8EF] text-[#0E9F6E] dark:bg-[rgba(52,211,153,0.12)] dark:text-[#34D399]')}
+            {overviewCard('Overdue tasks', overdueTasks.length, <Clock3 className="h-4 w-4" />, 'Need your attention', overdueTasks.length > 0 ? 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400' : 'bg-[#E6F8EF] text-[#0E9F6E] dark:bg-[rgba(52,211,153,0.12)] dark:text-[#34D399]')}
+            {overviewCard('Upcoming tasks', activeTasks.filter((task) => task.status !== 'completed' && task.dueDate && task.dueDate > today && task.dueDate <= (() => { const date = new Date(`${today}T12:00:00`); date.setDate(date.getDate() + 7); return getLocalDateString(date); })()).length, <CalendarDays className="h-4 w-4" />, 'Due in the next 7 days', 'bg-[#E6F8EF] text-[#0E9F6E] dark:bg-[rgba(52,211,153,0.12)] dark:text-[#34D399]')}
           </div>
 
           <div className="grid items-stretch gap-4 lg:grid-cols-[1.55fr_1fr]">
@@ -580,8 +582,8 @@ export function TaskTrackerPage() {
                 {[...activeTasks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6).map((task) => {
                   const wasUpdated = task.updatedAt !== task.createdAt;
                   return (
-                    <button type="button" key={task.id} onClick={() => setDetails(task)} className="flex w-full items-center gap-3 py-3 text-left hover:text-indigo-600">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300"><CheckSquare className="h-4 w-4" /></span>
+                    <button type="button" key={task.id} onClick={() => setDetails(task)} className="flex w-full items-center gap-3 py-3 text-left hover:text-[#0E9F6E] dark:hover:text-[#34D399]">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E6F8EF] text-[#0E9F6E] dark:bg-[rgba(52,211,153,0.12)] dark:text-[#34D399]"><CheckSquare className="h-4 w-4" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium">{wasUpdated ? 'Task updated' : 'Task created'}</span>
                         <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{task.title}</span>
@@ -596,11 +598,11 @@ export function TaskTrackerPage() {
             <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <Clock3 className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                  <Clock3 className="h-5 w-5 text-[#0E9F6E] dark:text-[#34D399]" />
                   <h2 className="font-semibold">Today’s focus</h2>
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300">{focusTasks.length}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TINT_BADGE}`}>{focusTasks.length}</span>
                 </div>
-                <button type="button" onClick={() => setSection('tasks')} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">All tasks <ChevronRight className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setSection('tasks')} className="inline-flex items-center gap-1 text-sm font-medium text-[#0E9F6E] hover:text-[#0B7D56] dark:text-[#34D399] dark:hover:text-[#6EE7B7]">All tasks <ChevronRight className="h-4 w-4" /></button>
               </div>
               {overdueTasks.length > 0 && (
                 <button type="button" onClick={() => { setSort('due'); setSection('tasks'); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-left text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
@@ -615,7 +617,7 @@ export function TaskTrackerPage() {
                   return (
                     <article key={task.id} className={`rounded-xl border p-4 ${overdue ? 'border-red-300 dark:border-red-900' : 'border-slate-200 dark:border-slate-800'}`}>
                       <div className="flex items-start gap-3">
-                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => changeTaskStatus(task, 'completed')} aria-label={`Complete ${task.title}`} className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded accent-indigo-600" />
+                        <input type="checkbox" checked={task.status === 'completed'} onChange={() => changeTaskStatus(task, 'completed')} aria-label={`Complete ${task.title}`} className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded accent-[#0E9F6E] dark:accent-[#34D399]" />
                         <button type="button" onClick={() => setDetails(task)} className="min-w-0 flex-1 text-left">
                           <span className="flex items-start justify-between gap-3">
                             <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{task.title}</span>
@@ -634,7 +636,7 @@ export function TaskTrackerPage() {
                   );
                 })}
                 {focusTasks.length === 0 && <p className="py-8 text-center text-sm text-slate-500">No overdue or due-today tasks. You’re all caught up.</p>}
-                {focusTasks.length > 4 && <button type="button" onClick={() => setSection('tasks')} className="w-full py-2 text-center text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">View all {focusTasks.length} tasks</button>}
+                {focusTasks.length > 4 && <button type="button" onClick={() => setSection('tasks')} className="w-full py-2 text-center text-sm font-medium text-[#0E9F6E] hover:text-[#0B7D56] dark:text-[#34D399] dark:hover:text-[#6EE7B7]">View all {focusTasks.length} tasks</button>}
               </div>
             </section>
           </div>
@@ -644,13 +646,23 @@ export function TaskTrackerPage() {
       {section === 'tasks' && (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 lg:flex-row">
-            <label className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks by title or description..." className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-900" /></label>
+            <label className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tasks by title or description..." className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#0E9F6E] dark:border-slate-800 dark:bg-slate-900 dark:focus:border-[#34D399]" /></label>
             <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Filter by category" className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-800 dark:bg-slate-900"><option value="all">All Categories</option>{tracker.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
             <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} aria-label="Sort tasks" className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-800 dark:bg-slate-900"><option value="newest">Sort by: Created Date</option><option value="due">Sort by: Due Date</option><option value="priority">Sort by: Priority</option><option value="title">Sort by: Name</option><option value="oldest">Sort by: Oldest</option></select>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">{([{ key: 'all', label: 'All Statuses' }, { key: 'todo', label: 'To Do' }, { key: 'in-progress', label: 'In Progress' }, { key: 'completed', label: 'Completed' }] as const).map(({ key, label }) => <button type="button" key={key} onClick={() => setStatusTab(key)} className={`rounded-lg px-3 py-2 text-xs font-medium ${statusTab === key ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100' : 'text-slate-500'}`}>{label}</button>)}</div>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="mr-1 text-slate-400">Priority:</span>{(['all', 'high', 'medium', 'low'] as const).map((priority) => <button type="button" key={priority} onClick={() => setPriorityFilter(priority)} className={`rounded-lg border px-2.5 py-1.5 capitalize ${priorityFilter === priority ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}>{priority === 'all' ? 'All' : priority === 'high' ? 'Urgent' : priority}</button>)}</div>
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">{([{ key: 'all', label: 'All Statuses' }, { key: 'todo', label: 'To Do' }, { key: 'in-progress', label: 'In Progress' }, { key: 'completed', label: 'Completed' }] as const).map(({ key, label }) => <button type="button" key={key} onClick={() => setStatusTab(key)} className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors ${statusTab === key ? TINT_BADGE : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'}`}>{label}</button>)}</div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="mr-1 text-slate-400">Priority:</span>{(['all', 'high', 'medium', 'low'] as const).map((priority) => {
+              const selected = priorityFilter === priority;
+              const selectedClass = priority === 'all'
+                ? 'border-[#0E9F6E] bg-[#0E9F6E] text-white dark:border-[#34D399] dark:bg-[#34D399] dark:text-[#0A110E]'
+                : priority === 'high'
+                  ? 'border-[#DC2626] bg-red-50 text-[#DC2626] dark:bg-red-950/40 dark:text-red-400'
+                  : priority === 'medium'
+                    ? 'border-[#D97706] bg-amber-50 text-[#D97706] dark:bg-amber-950/40 dark:text-amber-400'
+                    : 'border-[#64748B] bg-slate-100 text-[#64748B] dark:bg-slate-800 dark:text-slate-300';
+              return <button type="button" key={priority} onClick={() => setPriorityFilter(priority)} className={`rounded-lg border px-2.5 py-1.5 capitalize font-medium transition-colors ${selected ? selectedClass : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}>{priority === 'all' ? 'All' : priority === 'high' ? 'Urgent' : priority}</button>;
+            })}</div>
           </div>
           {view === 'kanban' ? renderKanban(sectionTasks) : renderTable(sectionTasks)}
         </div>
@@ -679,7 +691,7 @@ export function TaskTrackerPage() {
             </div>
             <form onSubmit={addCategoryFromSettings} className="mt-4 flex max-w-md gap-2">
               <input value={newCategoryName} onChange={(event) => { setNewCategoryName(event.target.value); setCategoryError(''); }} maxLength={60} placeholder="New category name" className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
-              <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white"><CirclePlus className="h-4 w-4" />Add category</button>
+              <button type="submit" className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${PRIMARY_BTN}`}><CirclePlus className="h-4 w-4" />Add category</button>
             </form>
             {categoryError && <p role="alert" className="mt-2 text-xs text-red-600">{categoryError}</p>}
           </section>
@@ -688,19 +700,19 @@ export function TaskTrackerPage() {
             <h2 className="font-semibold">Tags</h2>
             <p className="mt-1 text-sm text-slate-500">Manage available task tags here. Remove a tag to remove it from existing tasks.</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {tracker.tags.map((tag) => <span key={tag.id} className="inline-flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">#{tag.name}<button type="button" onClick={() => setConfirmation({ title: 'Delete tag?', message: `Delete tag "#${tag.name}" from Task Tracker? It will be removed from existing tasks.`, confirmLabel: 'Delete tag', onConfirm: () => tracker.deleteTag(tag.id) })} className="rounded p-0.5 text-indigo-400 hover:text-red-600" aria-label={`Delete ${tag.name} tag`}><X className="h-3.5 w-3.5" /></button></span>)}
+              {tracker.tags.map((tag) => <span key={tag.id} className={`inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 ${TINT_BADGE}`}>#{tag.name}<button type="button" onClick={() => setConfirmation({ title: 'Delete tag?', message: `Delete tag "#${tag.name}" from Task Tracker? It will be removed from existing tasks.`, confirmLabel: 'Delete tag', onConfirm: () => tracker.deleteTag(tag.id) })} className="rounded p-0.5 text-slate-500 hover:text-red-600 dark:text-slate-400" aria-label={`Delete ${tag.name} tag`}><X className="h-3.5 w-3.5" /></button></span>)}
               {tracker.tags.length === 0 && <p className="text-sm text-slate-400">No tags yet. Add tags here to make them selectable on tasks.</p>}
             </div>
             <form onSubmit={addTagFromSettings} className="mt-4 flex max-w-md gap-2">
               <input value={newTagName} onChange={(event) => { setNewTagName(event.target.value); setTagError(''); }} maxLength={40} placeholder="New tag name" className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
-              <button type="submit" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white"><CirclePlus className="h-4 w-4" />Add tag</button>
+              <button type="submit" className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${PRIMARY_BTN}`}><CirclePlus className="h-4 w-4" />Add tag</button>
             </form>
             {tagError && <p role="alert" className="mt-2 text-xs text-red-600">{tagError}</p>}
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <h2 className="font-semibold">Reminders</h2><p className="mt-1 text-sm text-slate-500">Browser notifications are optional and stay on this device.</p>
-            <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-slate-50 p-3 dark:bg-slate-950"><span className="text-sm">{'Notification' in window ? `Permission: ${Notification.permission}` : 'Notifications are not supported in this browser.'}</span>{'Notification' in window && Notification.permission === 'default' && <button type="button" onClick={() => { void Notification.requestPermission(); }} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Enable</button>}</div>
+            <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-slate-50 p-3 dark:bg-slate-950"><span className="text-sm">{'Notification' in window ? `Permission: ${Notification.permission}` : 'Notifications are not supported in this browser.'}</span>{'Notification' in window && Notification.permission === 'default' && <button type="button" onClick={() => { void Notification.requestPermission(); }} className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${PRIMARY_BTN}`}>Enable</button>}</div>
           </section>
         </div>
       )}
@@ -836,12 +848,12 @@ function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, on
           <button type="button" onClick={onClose} className="rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close"><X className="h-4 w-4" /></button>
         </div>
         <form onSubmit={submit} className="space-y-4 p-5 sm:p-6">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Task Title *<input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Audit IndexedDB storage & transactions" className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 px-4 font-normal outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-950 dark:focus:ring-indigo-950" /></label>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} placeholder="Add details or context..." className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-4 py-2.5 font-normal outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-950 dark:focus:ring-indigo-950" /></label>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Task Title *<input required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Audit IndexedDB storage & transactions" className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 px-4 font-normal outline-none transition focus:border-[#0E9F6E] focus:ring-2 focus:ring-[#E6F8EF] dark:border-slate-700 dark:bg-slate-950 dark:focus:border-[#34D399] dark:focus:ring-[rgba(52,211,153,0.12)]" /></label>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} placeholder="Add details or context..." className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 px-4 py-2.5 font-normal outline-none transition focus:border-[#0E9F6E] focus:ring-2 focus:ring-[#E6F8EF] dark:border-slate-700 dark:bg-slate-950 dark:focus:border-[#34D399] dark:focus:ring-[rgba(52,211,153,0.12)]" /></label>
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
             <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Status<select value={status} onChange={(event) => setStatus(event.target.value as TrackerTaskStatus)} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950"><option value="todo">To Do</option><option value="in-progress">In Progress</option><option value="completed">Completed</option></select></label>
             <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Priority<select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-200"><span className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-indigo-500" />Due Date</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-200"><span className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399]" />Due Date</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950" /></label>
             <label className="text-sm font-medium text-slate-700 dark:text-slate-200">Category<select value={categoryId ?? ''} onChange={(event) => setCategoryId(event.target.value || null)} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950"><option value="">Uncategorized</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
           </div>
           <div>
@@ -849,14 +861,14 @@ function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, on
             <div className="mt-2 flex flex-wrap gap-1.5">
               {availableTags.map((tag) => {
                 const selected = tags.includes(tag);
-                return <button key={tag} type="button" aria-pressed={selected} onClick={() => setTags((current) => selected ? current.filter((value) => value !== tag) : [...current, tag])} className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${selected ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>#{tag}{selected && <span aria-hidden="true"> ×</span>}</button>;
+                return <button key={tag} type="button" aria-pressed={selected} onClick={() => setTags((current) => selected ? current.filter((value) => value !== tag) : [...current, tag])} className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${selected ? `border-[#0E9F6E]/40 dark:border-[#34D399]/40 ${TINT_BADGE}` : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0E9F6E] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>#{tag}{selected && <span aria-hidden="true"> ×</span>}</button>;
               })}
               {availableTags.length === 0 && <p className="text-xs text-slate-400">Create tags in Task Tracker Settings to use them here.</p>}
             </div>
           </div>
           <div>
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="task-subtasks" className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200"><CheckSquare className="h-4 w-4 text-indigo-500" />Subtasks / Checklist</label>
+              <label htmlFor="task-subtasks" className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200"><CheckSquare className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399]" />Subtasks / Checklist</label>
               <span className="text-xs text-slate-400">{subtasks.filter((item) => item.completed).length}/{subtasks.length} done</span>
             </div>
             {subtasks.length > 0 && <div className="mt-2 space-y-1.5">{subtasks.map((subtask, index) => <div
@@ -878,7 +890,7 @@ function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, on
               ) : (
                 <>
                   <span className={`min-w-0 flex-1 truncate text-sm ${subtask.completed ? 'text-slate-400 line-through' : ''}`}>{subtask.title}</span>
-                  <button type="button" onClick={() => { setEditingSubtaskId(subtask.id); setEditingSubtaskTitle(subtask.title); }} className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-indigo-600 dark:hover:bg-slate-800" aria-label={`Edit ${subtask.title}`}><Pencil className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => { setEditingSubtaskId(subtask.id); setEditingSubtaskTitle(subtask.title); }} className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-[#0E9F6E] dark:hover:bg-slate-800 dark:hover:text-[#34D399]" aria-label={`Edit ${subtask.title}`}><Pencil className="h-4 w-4" /></button>
                   <button type="button" onClick={() => onRequestConfirmation({ title: 'Delete subtask?', message: `Delete subtask "${subtask.title}"?`, confirmLabel: 'Delete subtask', onConfirm: () => setSubtasks((current) => current.filter((item) => item.id !== subtask.id)) })} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30" aria-label={`Delete ${subtask.title}`}><Trash2 className="h-4 w-4" /></button>
                 </>
               )}
@@ -898,7 +910,7 @@ function TaskForm({ task, defaultDueDate, categories, availableTags, onClose, on
               <label className="text-sm font-medium sm:col-span-2">Notes<textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" /></label>
             </div>
           </details>
-          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-white pt-3 dark:border-slate-800 dark:bg-slate-900"><button type="button" onClick={onClose} className="min-h-10 rounded-lg px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button><button type="submit" disabled={!title.trim()} className="min-h-10 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">{task ? 'Save Changes' : 'Create Task'}</button></div>
+          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-white pt-3 dark:border-slate-800 dark:bg-slate-900"><button type="button" onClick={onClose} className="min-h-10 rounded-lg px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button><button type="submit" disabled={!title.trim()} className={`min-h-10 rounded-xl px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${PRIMARY_BTN}`}>{task ? 'Save Changes' : 'Create Task'}</button></div>
         </form>
       </div>
     </div>
@@ -947,14 +959,14 @@ function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, on
   return (
     <section className="space-y-6" aria-label="Task details">
       <header className="flex items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
-        <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400"><ChevronLeft className="h-4 w-4" />Back to All Tasks</button>
+        <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0E9F6E] dark:text-slate-300 dark:hover:text-[#34D399]"><ChevronLeft className="h-4 w-4" />Back to All Tasks</button>
         <div className="flex items-center gap-4">
           <button type="button" onClick={onDelete} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400"><Trash2 className="h-4 w-4" />Delete Task</button>
         </div>
       </header>
       <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="flex items-center gap-3 border-b border-slate-100 pb-5 dark:border-slate-800">
-          <input type="checkbox" checked={task.status === 'completed'} onChange={() => onStatusChange(task.status === 'completed' ? 'todo' : 'completed')} aria-label={`${task.status === 'completed' ? 'Reopen' : 'Complete'} ${task.title}`} className="h-5 w-5 shrink-0 cursor-pointer rounded accent-indigo-600" />
+          <input type="checkbox" checked={task.status === 'completed'} onChange={() => onStatusChange(task.status === 'completed' ? 'todo' : 'completed')} aria-label={`${task.status === 'completed' ? 'Reopen' : 'Complete'} ${task.title}`} className="h-5 w-5 shrink-0 cursor-pointer rounded accent-[#0E9F6E] dark:accent-[#34D399]" />
           <h1 className={`min-w-0 flex-1 text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl ${task.status === 'completed' ? 'line-through opacity-60' : ''}`}>{task.title}</h1>
         </div>
         <div className="grid gap-4 border-b border-slate-100 py-5 dark:border-slate-800 md:grid-cols-3">
@@ -976,7 +988,7 @@ function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, on
           {task.description && <p className="whitespace-pre-wrap text-sm leading-6 text-slate-600 dark:text-slate-300">{task.description}</p>}
           <div>
             <div className="flex items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200"><CheckSquare className="h-4 w-4 text-indigo-500" />Subtasks Checklist</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200"><CheckSquare className="h-4 w-4 text-[#0E9F6E] dark:text-[#34D399]" />Subtasks Checklist</h2>
               <span className="text-xs text-slate-400">{task.subtasks.filter((subtask) => subtask.completed).length}/{task.subtasks.length} done</span>
             </div>
             {task.subtasks.length > 0 && <div className="mt-3 space-y-2">{task.subtasks.map((subtask, index) => (
@@ -989,7 +1001,7 @@ function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, on
                 className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-950"
               >
                 <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-slate-400" aria-label="Drag to reorder" />
-                <input type="checkbox" checked={subtask.completed} onChange={() => updateSubtask(subtask.id, { completed: !subtask.completed })} aria-label={`Mark ${subtask.title} complete`} className="accent-indigo-600" />
+                <input type="checkbox" checked={subtask.completed} onChange={() => updateSubtask(subtask.id, { completed: !subtask.completed })} aria-label={`Mark ${subtask.title} complete`} className="accent-[#0E9F6E] dark:accent-[#34D399]" />
                 {editingSubtaskId === subtask.id ? (
                   <>
                     <input autoFocus value={editingSubtaskTitle} onChange={(event) => setEditingSubtaskTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); saveSubtaskTitle(subtask.id); } }} aria-label="Rename subtask" className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900" />
@@ -999,7 +1011,7 @@ function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, on
                 ) : (
                   <>
                     <span className={`min-w-0 flex-1 truncate text-sm ${subtask.completed ? 'text-slate-400 line-through' : ''}`}>{subtask.title}</span>
-                    <button type="button" onClick={() => { setEditingSubtaskId(subtask.id); setEditingSubtaskTitle(subtask.title); }} aria-label={`Edit ${subtask.title}`} className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-indigo-600"><Pencil className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => { setEditingSubtaskId(subtask.id); setEditingSubtaskTitle(subtask.title); }} aria-label={`Edit ${subtask.title}`} className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-[#0E9F6E] dark:hover:text-[#34D399]"><Pencil className="h-4 w-4" /></button>
                     <button type="button" onClick={() => onRequestConfirmation({ title: 'Delete subtask?', message: `Delete subtask "${subtask.title}"?`, confirmLabel: 'Delete subtask', onConfirm: () => onUpdate({ subtasks: task.subtasks.filter((item) => item.id !== subtask.id) }) })} aria-label={`Delete ${subtask.title}`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                   </>
                 )}
@@ -1007,13 +1019,13 @@ function TaskDetails({ task, categoryName, onClose, onStatusChange, onUpdate, on
             ))}</div>}
             <form onSubmit={addSubtask} className="mt-3 flex gap-2">
               <input value={subtaskInput} onChange={(event) => setSubtaskInput(event.target.value)} placeholder="Add a new subtask..." aria-label="Add a new subtask" className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
-              <button type="submit" disabled={!subtaskInput.trim()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-sm font-semibold text-white disabled:opacity-50"><CirclePlus className="h-4 w-4" />Add</button>
+              <button type="submit" disabled={!subtaskInput.trim()} className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors disabled:opacity-50 ${PRIMARY_BTN}`}><CirclePlus className="h-4 w-4" />Add</button>
             </form>
           </div>
           {(categoryName || task.tags.length > 0 || task.notes || task.reminder || task.recurrence || task.estimatedDuration) && (
             <dl className="grid gap-3 border-t border-slate-100 pt-4 text-sm dark:border-slate-800 sm:grid-cols-2">
               <div><dt className="text-xs text-slate-400">Category</dt><dd className="mt-1 font-medium">{categoryName ?? 'Uncategorized'}</dd></div>
-              {task.tags.length > 0 && <div><dt className="text-xs text-slate-400">Tags</dt><dd className="mt-1 flex flex-wrap gap-1.5">{task.tags.map((tag) => <span key={tag} className="rounded-md bg-indigo-50 px-2 py-1 text-xs text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300">#{tag}</span>)}</dd></div>}
+              {task.tags.length > 0 && <div><dt className="text-xs text-slate-400">Tags</dt><dd className="mt-1 flex flex-wrap gap-1.5">{task.tags.map((tag) => <span key={tag} className={`rounded-md px-2 py-1 text-xs ${TINT_BADGE}`}>#{tag}</span>)}</dd></div>}
               {task.estimatedDuration && <div><dt className="text-xs text-slate-400">Estimated duration</dt><dd className="mt-1 font-medium">{task.estimatedDuration} min</dd></div>}
               {task.reminder && <div><dt className="text-xs text-slate-400">Reminder</dt><dd className="mt-1 font-medium">{new Date(task.reminder).toLocaleString()}</dd></div>}
               {task.recurrence && <div><dt className="text-xs text-slate-400">Recurrence</dt><dd className="mt-1 font-medium">Every {task.recurrence.interval} {task.recurrence.type}{task.recurrence.endDate ? ` until ${formatDate(task.recurrence.endDate)}` : ''}</dd></div>}

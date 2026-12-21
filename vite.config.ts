@@ -14,8 +14,11 @@ export default defineConfig(() => {
         registerType: 'prompt',
         manifestFilename: 'manifest.webmanifest',
         includeAssets: [
+          'favicon.ico',
+          'favicon.svg',
           'apple-touch-icon.png',
-          'icon.svg',
+          'brand/symbol-color-light.svg',
+          'brand/symbol-color-dark.svg',
           'icons/icon-192x192.png',
           'icons/icon-512x512.png',
           'icons/icon-maskable-512x512.png',
@@ -26,8 +29,8 @@ export default defineConfig(() => {
           short_name: 'LifeOS',
           description:
             'Offline-first personal life management workspace stored locally in your browser.',
-          theme_color: '#0f172a',
-          background_color: '#f8fafc',
+          theme_color: '#0B3D2E',
+          background_color: '#0A110E',
           display: 'standalone',
           start_url: '/',
           scope: '/',

@@ -1,6 +1,7 @@
 import { Lock, ShieldAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSettings } from '../app/useSettings';
+import { BrandLogo } from './BrandLogo';
 
 export function AppLockScreen() {
   const { settings, unlockApp } = useSettings();
@@ -32,13 +33,12 @@ export function AppLockScreen() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="flex flex-col items-center text-center space-y-3">
-          <div className="h-12 w-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900/60 flex items-center justify-center text-blue-600 dark:text-blue-400">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </div>
+        <div className="flex flex-col items-center text-center space-y-4">
+          <BrandLogo variant="lock" />
           <div className="space-y-1">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-              LifeOS Screen Lock
+            <h1 className="font-display text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100 flex items-center justify-center gap-2">
+              <Lock className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <span>Screen Lock</span>
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Enter your PIN for <span className="font-medium text-slate-800 dark:text-slate-200">{settings.profileName}</span> to unlock the app and journal content.

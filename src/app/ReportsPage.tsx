@@ -83,12 +83,12 @@ export function ReportsPage() {
 
   const currency = reportData.settings.defaultCurrency;
   const isDark = theme === 'dark';
-  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
-  const axisColor = isDark ? '#94A3B8' : '#64748B';
-  const lineColor = isDark ? '#60A5FA' : '#2563EB';
-  const tooltipBg = isDark ? '#0F172A' : '#FFFFFF';
-  const tooltipBorder = isDark ? '#334155' : '#E2E8F0';
-  const tooltipText = isDark ? '#F1F5F9' : '#0F172A';
+  const gridColor = isDark ? '#22332B' : '#D9E2DD';
+  const axisColor = isDark ? '#93A69D' : '#5B6B64';
+  const lineColor = isDark ? '#34D399' : '#0E9F6E';
+  const tooltipBg = isDark ? '#111C17' : '#FFFFFF';
+  const tooltipBorder = isDark ? '#22332B' : '#D9E2DD';
+  const tooltipText = isDark ? '#E8F3EE' : '#14201B';
 
   const shiftWeek = (deltaWeeks: number) => {
     const base = parseISO(selectedWeekStart);

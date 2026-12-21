@@ -34,7 +34,7 @@ export function ConfirmationModal({
         <p id="confirmation-modal-message" className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">{options.message}</p>
         <div className="mt-6 flex justify-end gap-2">
           {isConfirmation && <button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>}
-          <button type="button" autoFocus onClick={() => { if (isConfirmation) options.onConfirm?.(); onClose(); }} className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">{isConfirmation ? options.confirmLabel ?? 'Confirm' : 'OK'}</button>
+          <button type="button" autoFocus onClick={() => { if (isConfirmation) options.onConfirm?.(); onClose(); }} className="min-h-10 rounded-lg bg-[#0E9F6E] px-4 text-sm font-semibold text-white hover:bg-[#0B7D56] dark:bg-[#34D399] dark:text-[#0A110E] dark:hover:bg-[#6EE7B7] transition-colors">{isConfirmation ? options.confirmLabel ?? 'Confirm' : 'OK'}</button>
         </div>
       </section>
     </div>

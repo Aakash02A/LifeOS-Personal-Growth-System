@@ -69,7 +69,7 @@ export function RoutinesTab({
                 {isMorning ? (
                   <Sun className="h-5 w-5 text-amber-500 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Moon className="h-5 w-5 text-indigo-500 shrink-0" aria-hidden="true" />
+                  <Moon className="h-5 w-5 text-[#0E9F6E] dark:text-[#34D399] shrink-0" aria-hidden="true" />
                 )}
                 <div>
                   <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">

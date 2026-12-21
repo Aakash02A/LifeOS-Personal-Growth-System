@@ -547,9 +547,14 @@ export function AboutHelpCenter() {
               <div className="space-y-5">
                 <div className="flex items-center gap-4">
                   <img
-                    src="/icon.svg"
+                    src="/brand/symbol-color-light.svg"
                     alt="LifeOS logo"
-                    className="h-12 w-12 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0"
+                    className="h-12 w-12 dark:hidden shrink-0"
+                  />
+                  <img
+                    src="/brand/symbol-color-dark.svg"
+                    alt="LifeOS logo"
+                    className="h-12 w-12 hidden dark:block shrink-0"
                   />
                   <div>
                     <h4 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">

@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { getChartPalette } from '../../app/brandTheme';
 import type { ThemeMode } from '../../types/common';
 import type { DailyPerformancePoint } from '../services/scores';
 
@@ -19,13 +20,8 @@ export function WeeklyPerformanceChart({
   data,
   theme,
 }: WeeklyPerformanceChartProps) {
-  const isDark = theme === 'dark';
-  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
-  const axisColor = isDark ? '#94A3B8' : '#64748B';
-  const lineColor = isDark ? '#60A5FA' : '#2563EB';
-  const tooltipBg = isDark ? '#0F172A' : '#FFFFFF';
-  const tooltipBorder = isDark ? '#334155' : '#E2E8F0';
-  const tooltipText = isDark ? '#F1F5F9' : '#0F172A';
+  const { gridColor, axisColor, lineColor, tooltipBg, tooltipBorder, tooltipText } =
+    getChartPalette(theme);
 
   return (
     <section

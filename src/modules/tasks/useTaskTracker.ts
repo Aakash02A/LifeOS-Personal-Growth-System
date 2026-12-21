@@ -23,13 +23,21 @@ export interface TaskInput {
   recurrence: TrackerTask['recurrence'];
 }
 
+export const DEFAULT_CATEGORY_COLORS = [
+  '#0F5C44',
+  '#0E9F6E',
+  '#0F8B8D',
+  '#64748B',
+  '#D9A441',
+] as const;
+
 function defaultCategories(): TrackerCategory[] {
   const now = getIsoTimestamp();
   return [
-    { id: generateId(), name: 'Personal', color: '#8b5cf6', createdAt: now, updatedAt: now },
-    { id: generateId(), name: 'Work', color: '#2563eb', createdAt: now, updatedAt: now },
-    { id: generateId(), name: 'Learning', color: '#10b981', createdAt: now, updatedAt: now },
-    { id: generateId(), name: 'General', color: '#64748b', createdAt: now, updatedAt: now },
+    { id: generateId(), name: 'Personal', color: '#0F5C44', createdAt: now, updatedAt: now },
+    { id: generateId(), name: 'Work', color: '#0E9F6E', createdAt: now, updatedAt: now },
+    { id: generateId(), name: 'Learning', color: '#0F8B8D', createdAt: now, updatedAt: now },
+    { id: generateId(), name: 'General', color: '#64748B', createdAt: now, updatedAt: now },
   ];
 }
 
@@ -77,7 +85,7 @@ export function useTaskTracker() {
       .map((name) => ({
         id: generateId(),
         name,
-        color: '#6366f1',
+        color: '#0E9F6E',
         createdAt: now,
         updatedAt: now,
       }));
@@ -193,7 +201,7 @@ export function useTaskTracker() {
     persistTasks(tasks.filter((task) => task.id !== id));
   };
 
-  const addCategory = (name: string, color = '#2563eb'): void => {
+  const addCategory = (name: string, color = '#0e9f6e'): void => {
     const now = getIsoTimestamp();
     persistCategories([...categories, { id: generateId(), name, color, createdAt: now, updatedAt: now }]);
   };
@@ -203,7 +211,7 @@ export function useTaskTracker() {
     persistTasks(tasks.map((task) => task.categoryId === id ? { ...task, categoryId: null, updatedAt: getIsoTimestamp() } : task));
   };
 
-  const addTag = (name: string, color = '#6366f1'): void => {
+  const addTag = (name: string, color = '#0E9F6E'): void => {
     const now = getIsoTimestamp();
     persistTags([...tags, { id: generateId(), name, color, createdAt: now, updatedAt: now }]);
   };

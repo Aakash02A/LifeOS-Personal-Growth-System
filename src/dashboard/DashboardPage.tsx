@@ -91,7 +91,7 @@ export function DashboardPage() {
       </header>
 
       {/* Five-Pillar Progress Rings */}
-      <PillarRings pillars={pillars} overallScore={overallScore} />
+      <PillarRings pillars={pillars} overallScore={overallScore} theme={theme} />
 
       {/* Today's Tasks + Habits Today */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">

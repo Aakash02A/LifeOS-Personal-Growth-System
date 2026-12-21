@@ -144,12 +144,12 @@ export function MoodTab({
   };
 
   const isDark = theme === 'dark';
-  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
-  const axisColor = isDark ? '#94A3B8' : '#64748B';
-  const lineColor = isDark ? '#34D399' : '#059669';
-  const tooltipBg = isDark ? '#0F172A' : '#FFFFFF';
-  const tooltipBorder = isDark ? '#334155' : '#E2E8F0';
-  const tooltipText = isDark ? '#F1F5F9' : '#0F172A';
+  const gridColor = isDark ? '#22332B' : '#D9E2DD';
+  const axisColor = isDark ? '#93A69D' : '#5B6B64';
+  const lineColor = isDark ? '#12A474' : '#0F5C44';
+  const tooltipBg = isDark ? '#111C17' : '#FFFFFF';
+  const tooltipBorder = isDark ? '#22332B' : '#D9E2DD';
+  const tooltipText = isDark ? '#E8F3EE' : '#14201B';
 
   const getHeatCellClass = (cellScore: MoodScore | null, isFuture: boolean) => {
     if (isFuture) {

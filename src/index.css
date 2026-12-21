@@ -1,9 +1,68 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  /* LifeOS neutral scale (Forest-tinted slate) */
+  --color-slate-50: #f4f7f5;
+  --color-slate-100: #ebf1ee;
+  --color-slate-200: #d9e2dd;
+  --color-slate-300: #c2d0c9;
+  --color-slate-400: #93a69d;
+  --color-slate-500: #5b6b64;
+  --color-slate-600: #43544c;
+  --color-slate-700: #2e443a;
+  --color-slate-800: #22332b;
+  --color-slate-900: #14201b;
+  --color-slate-950: #0a110e;
+
+  /* Remap legacy blue accent scale to LifeOS Forest / Emerald / Mint */
+  --color-blue-50: #e7fbf1;
+  --color-blue-100: #d1fae5;
+  --color-blue-200: #9be8c6;
+  --color-blue-300: #6ee7b7;
+  --color-blue-400: #34d399;
+  --color-blue-500: #0e9f6e;
+  --color-blue-600: #0b7d56;
+  --color-blue-700: #0b5d42;
+  --color-blue-800: #0b3d2e;
+  --color-blue-900: #0f5c44;
+  --color-blue-950: #0e291f;
+}
+
 @layer base {
   :root {
+    --brand-bg: #f4f7f5;
+    --brand-surface: #ffffff;
+    --brand-border: #d9e2dd;
+    --brand-text: #14201b;
+    --brand-muted: #5b6b64;
+    --brand-forest: #0b3d2e;
+    --brand-emerald: #0e9f6e;
+    --brand-emerald-strong: #0b7d56;
+    --brand-mint: #9be8c6;
+    --brand-mint-tint: #e7fbf1;
+    --brand-focus: #0e9f6e;
     font-family: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  :root.dark {
+    --brand-bg: #0a110e;
+    --brand-surface: #111c17;
+    --brand-border: #22332b;
+    --brand-text: #e8f3ee;
+    --brand-muted: #93a69d;
+    --brand-emerald: #34d399;
+    --brand-mint-tint: rgba(14, 159, 110, 0.16);
+    --brand-focus: #34d399;
+    --color-slate-100: #e8f3ee;
+    --color-slate-900: #111c17;
+    --color-slate-950: #0a110e;
+  }
+
+  html,
+  body {
+    background-color: var(--brand-bg);
+    color: var(--brand-text);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -27,7 +86,7 @@
   select:focus-visible,
   textarea:focus-visible,
   summary:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--brand-focus);
     outline-offset: 2px;
   }
 }
@@ -48,7 +107,7 @@
   html,
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #14201b !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

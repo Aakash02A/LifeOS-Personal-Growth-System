@@ -171,12 +171,12 @@ export function StudyTab({
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
 
   const isDark = theme === 'dark';
-  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
-  const axisColor = isDark ? '#94A3B8' : '#64748B';
-  const barColor = isDark ? '#60A5FA' : '#2563EB';
-  const tooltipBg = isDark ? '#0F172A' : '#FFFFFF';
-  const tooltipBorder = isDark ? '#334155' : '#E2E8F0';
-  const tooltipText = isDark ? '#F1F5F9' : '#0F172A';
+  const gridColor = isDark ? '#22332B' : '#D9E2DD';
+  const axisColor = isDark ? '#93A69D' : '#5B6B64';
+  const barColor = isDark ? '#34D399' : '#0E9F6E';
+  const tooltipBg = isDark ? '#111C17' : '#FFFFFF';
+  const tooltipBorder = isDark ? '#22332B' : '#D9E2DD';
+  const tooltipText = isDark ? '#E8F3EE' : '#14201B';
 
   return (
     <div className="space-y-6">
@@ -549,7 +549,7 @@ export function StudyTab({
                         </span>
                       )}
                       {course && (
-                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300">
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#E6F8EF] text-[#0B3D2E] dark:bg-[rgba(52,211,153,0.12)] dark:text-[#7FEBBB]">
                           Course: {course.name}
                         </span>
                       )}
