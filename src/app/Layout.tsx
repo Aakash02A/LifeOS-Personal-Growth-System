@@ -2,13 +2,13 @@ import { AlertCircle, FolderSync, Lock, Moon, Sun } from 'lucide-react';
 import { Link, Outlet } from 'react-router-dom';
 import { AppLockScreen } from '../components/AppLockScreen';
 import { MobileTabBar } from '../components/MobileTabBar';
-import { OfflineIndicator } from '../components/OfflineIndicator';
 import { OnboardingModal } from '../components/OnboardingModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { PWAUpdateBanner } from '../components/PWAUpdateBanner';
 import { RecoveryScreen } from '../components/RecoveryScreen';
 import { Sidebar } from '../components/Sidebar';
 import { WelcomeModal } from '../components/WelcomeModal';
+import { useOnlineStatus } from '../utils/usePwaInstall';
 import { useSettings } from './useSettings';
 import { getActiveWelcomeModal } from './welcomeFlow';
 
@@ -25,6 +25,7 @@ export function Layout() {
     storageRevision,
     reconnectStorageFile,
   } = useSettings();
+  const isOnline = useOnlineStatus();
   const isDark = settings.theme === 'dark';
   const activeWelcomeModal = getActiveWelcomeModal(settings);
 
@@ -49,18 +50,31 @@ export function Layout() {
 
       <div className="md:pl-64 print:pl-0 flex flex-col min-h-screen">
         <header className="md:hidden print:hidden fixed top-0 left-0 right-0 z-40 pt-[env(safe-area-inset-top)] border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="flex items-center justify-between px-4 h-14">
-          <div className="min-w-0">
-            <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+          <div className="flex items-center justify-between gap-2 px-4 h-14">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
               LifeOS
             </span>
-            <span className="ml-2 text-xs text-slate-500 dark:text-slate-400 truncate">
+            <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {settings.profileName}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <PWAInstallButton variant="compact" />
+            <span
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 pr-1"
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                  isOnline ? 'bg-emerald-500' : 'bg-red-500'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{isOnline ? 'Online' : 'Offline'}</span>
+            </span>
             {hasAppLock && (
               <button
                 type="button"
@@ -92,7 +106,6 @@ export function Layout() {
           tabIndex={-1}
           className="flex-1 w-full max-w-6xl print:max-w-none mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-8 md:pb-10 print:p-0 focus:outline-none"
         >
-          <OfflineIndicator />
           <PWAUpdateBanner />
 
           {storageLocation.mode === 'file' && storageLocation.status === 'needs-permission' && (
